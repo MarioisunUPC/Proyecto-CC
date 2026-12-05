@@ -2,7 +2,7 @@
 
 Proyecto de la asignatura: un **satélite** simulado con un Arduino, una **estación de tierra** con otro Arduino y una **interfaz gráfica en Python** que muestra los datos y envía órdenes al satélite.
 
- **Vídeo de la versión 3:** [enlace al vídeo](PONER_AQUI_EL_ENLACE)
+📹 **Vídeo de la versión 3:** [enlace al vídeo](PONER_AQUI_EL_ENLACE)
 
 ---
 
