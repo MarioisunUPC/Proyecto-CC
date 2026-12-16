@@ -36,9 +36,6 @@
 """
 
 
-
-
-
 #  LIBRERÍAS
 
 import os
@@ -68,7 +65,6 @@ C = dict(TEMAS[TEMA_INICIAL])    # Colores en uso (los cambia el desplegable)
 
 
 #  CONFIGURACIÓN
-
 
 #  Puerto serie 
 
@@ -176,11 +172,9 @@ medias_altas = 0               # Medias seguidas por encima del umbral
 comandos_pendientes = {}       # Código -> [comando, momento de envío]
 
 
-
 #  Alarmas y checksum 
 estado_alarmas = {}            # Nombre de alarma -> activa (para registrar solo los cambios)
 num_corruptos = 0              # Mensajes descartados por checksum
-
 
 
 #  Cámara 
@@ -194,8 +188,6 @@ trozo_pedido = None            # Trozo perdido que se ha vuelto a pedir
 t_peticion_trozo = 0
 casillas_mosaico = []          # Rectángulos del mosaico (uno por trozo)
 imagen_visor = None            # Imagen del visor (Tkinter la borra si no se guarda)
-
-
 
 
 
@@ -215,7 +207,6 @@ def enviar(comando):
     registrar_evento(R.COMANDO, f"{P.describir_comando(comando)}  [{comando}]")
 
 
-
 def revisar_comandos():
     """Avisa de los comandos que no se han confirmado en TIMEOUT_CMD
     segundos. Se vuelve a llamar a sí misma cada 500 ms."""
@@ -227,7 +218,6 @@ def revisar_comandos():
             registrar_evento(R.ALARMA, f"Comando sin confirmar por el satélite: "
                                        f"{P.describir_comando(comando)}  [{comando}]")
     ventana.after(500, revisar_comandos)
-
 
 
 def confirmar_comando(codigo, valor):
@@ -243,7 +233,6 @@ def confirmar_comando(codigo, valor):
     if pendiente and P.valor_comando(pendiente[0])[1] == valor:
         del comandos_pendientes[codigo]
         lbl_cmd.config(text=f"Comando {pendiente[0]}: confirmado", bg=C['ok'])
-
 
 
 def leer_puerto():
@@ -381,7 +370,6 @@ def anadir_punto(t, h, media):
         del tiempos[0], temps[0], hums[0], medias[0]
 
 
-
 def anadir_hueco():
     """Añade un punto vacío (NaN) para que la gráfica muestre un hueco."""
     if temps and not np.isnan(temps[-1]):
@@ -391,14 +379,12 @@ def anadir_hueco():
         lbl_media.config(text="--")
 
 
-
 def guardar_distancia(d, direccion):
     """Guarda una distancia en el radar (si no hay eco, borra el punto).
     Parámetros: d (cm), direccion (grados). Resultado: ninguno."""
     i = int(round(direccion)) % 360
     radar[i] = d if d >= 0 else np.nan
     radar_t[i] = time.time()
-
 
 
 def guardar_posicion(x, y, z):
@@ -423,13 +409,11 @@ def guardar_posicion(x, y, z):
     actualizar_orbita()
 
 
-
 def poner_limites_orbita(lim):
     """Pone el mismo límite en los tres ejes (así la Tierra se ve redonda)."""
     ax_o.set_xlim(-lim, lim)
     ax_o.set_ylim(-lim, lim)
     ax_o.set_zlim(-lim, lim)
-
 
 
 def tapado_por_la_tierra(puntos):
@@ -441,7 +425,6 @@ def tapado_por_la_tierra(puntos):
     fondo = puntos @ mirada                               # < 0: detrás del centro
     lateral = np.linalg.norm(puntos - np.outer(fondo, mirada), axis=1)
     return (fondo < 0) & (lateral < R_TIERRA_KM)
-
 
 
 def actualizar_orbita():
@@ -467,7 +450,6 @@ def actualizar_orbita():
     canvas_o.draw_idle()
 
 
-
 def comprobar_umbral(media):
     """Activa la alarma si hay 3 medias seguidas por encima del umbral."""
     global medias_altas
@@ -477,7 +459,6 @@ def comprobar_umbral(media):
     else:
         medias_altas = 0
     poner_alarma(lbl_alarma_temp, medias_altas >= 3, "Temperatura alta")
-
 
 
 def poner_alarma(etiqueta, activa, nombre):
@@ -493,7 +474,6 @@ def poner_alarma(etiqueta, activa, nombre):
         registrar_evento(R.ALARMA, f"{nombre}: " + ("FALLO" if activa else "recuperado"))
 
 
-
 def mensaje_corrupto():
     """Cuenta un mensaje descartado por checksum, lo muestra en naranja durante 2 s y lo apunta en el registro."""
     global num_corruptos
@@ -501,7 +481,6 @@ def mensaje_corrupto():
     lbl_corruptos.config(text=f"Mensajes corruptos: {num_corruptos}", bg=C['aviso'])
     ventana.after(2000, lambda: lbl_corruptos.config(bg=C['neutro']))
     registrar_evento(R.ALARMA, "Mensaje corrupto descartado (checksum incorrecto)")
-
 
 
 def registrar_evento(tipo, descripcion):
@@ -512,14 +491,12 @@ def registrar_evento(tipo, descripcion):
         print("No se ha podido escribir el registro:", e)
 
 
-
 def dibujar():
     """Actualiza la gráfica que se está viendo (las demás no hace falta)."""
     if vista_actual == 'th':
         dibujar_th()
     elif vista_actual == 'radar':
         dibujar_radar()
-
 
 
 def dibujar_th():
@@ -531,7 +508,6 @@ def dibujar_th():
     ax_t.relim()
     ax_t.autoscale_view()
     canvas_t.draw_idle()
-
 
 
 def dibujar_radar():
@@ -572,7 +548,6 @@ def recibir_aviso_foto(tamano, num_trozos):
     actualizar_texto_foto()
 
 
-
 def recibir_trozo(n, datos):
     """Guarda un trozo de la foto, lo marca en el mosaico y redibuja."""
     global t_ultimo_trozo, trozo_pedido
@@ -601,7 +576,6 @@ def recibir_trozo(n, datos):
         terminar_foto()
 
 
-
 def pedir_trozo_perdido(n):
     """Pide al satélite que vuelva a enviar un trozo y lo marca en naranja."""
     global trozo_pedido, t_peticion_trozo
@@ -609,7 +583,6 @@ def pedir_trozo_perdido(n):
     t_peticion_trozo = time.time()
     lienzo_mosaico.itemconfig(casillas_mosaico[n], fill=C['trozo_pedido'])
     enviar(P.cmd_reenviar_trozo(n))
-
 
 
 def revisar_foto():
@@ -637,7 +610,6 @@ def revisar_foto():
     ventana.after(500, revisar_foto)
 
 
-
 def pedir_foto_nueva():
     """Envía la petición de una foto con un id nuevo y deja el visor vacío."""
     global id_foto, foto, estado_foto, t_inicio_foto, trozo_pedido
@@ -650,7 +622,6 @@ def pedir_foto_nueva():
     limpiar_visor()
     lbl_estado_foto.config(text="Pidiendo la foto al satélite...", bg=C['aviso'])
     enviar(P.cmd_pedir_foto(id_foto))
-
 
 
 def terminar_foto():
@@ -671,7 +642,6 @@ def terminar_foto():
     registrar_evento(R.FOTO, f"{texto}  [{foto.tamano} bytes, {foto.num_trozos} trozos]")
 
 
-
 def fallo_foto(motivo):
     """La foto no se ha podido completar: se avisa y se libera el botón."""
     global estado_foto
@@ -679,7 +649,6 @@ def fallo_foto(motivo):
     btn_foto.config(state='normal')
     lbl_estado_foto.config(text=motivo, bg=C['fallo'])
     registrar_evento(R.ALARMA, "Cámara: " + motivo)
-
 
 
 def actualizar_texto_foto():
@@ -694,7 +663,6 @@ def actualizar_texto_foto():
                            bg=C['aviso'])
 
 
-
 def dibujar_foto():
     """Pinta en el visor la parte de la foto que ya se puede decodificar, ampliada sin suavizar (se ven los píxeles reales)."""
     global imagen_visor
@@ -707,12 +675,10 @@ def dibujar_foto():
     lbl_foto.config(image=imagen_visor)
 
 
-
 def limpiar_visor():
     """Deja el visor en gris y vacía el mosaico."""
     poner_visor_vacio()
     crear_mosaico(0)
-
 
 
 def poner_visor_vacio():
@@ -720,7 +686,6 @@ def poner_visor_vacio():
     global imagen_visor
     imagen_visor = ImageTk.PhotoImage(Image.new('RGB', (ANCHO_VISOR, ALTO_VISOR), C['visor']))
     lbl_foto.config(image=imagen_visor)
-
 
 
 def crear_mosaico(num_trozos):
@@ -740,7 +705,6 @@ def crear_mosaico(num_trozos):
 #  FUNCIONES DE LOS BOTONES
 
 #  Botón: Parar / Reanudar T/H 
-
 def boton_th():
     """Para o reanuda el envío de temperatura/humedad."""
     global th_activo, ultimo_dato_th
@@ -756,7 +720,6 @@ def boton_th():
 
 
 #  Botón: Parar / Reanudar distancia 
-
 def boton_dist():
     """Para o reanuda el envío de distancias."""
     global dist_activo
@@ -767,7 +730,6 @@ def boton_dist():
 
 
 #  Botón: Parar / Reanudar posición 
-
 def boton_pos():
     """Para o reanuda el envío de la posición del satélite."""
     global pos_activo
@@ -778,7 +740,6 @@ def boton_pos():
 
 
 #  Botón: Media en TIERRA / SATÉLITE 
-
 def boton_media():
     """Cambia dónde se calcula la media (tierra o satélite)."""
     global media_en_satelite
@@ -789,7 +750,6 @@ def boton_media():
 
 
 #  Botón: Modo rastreo 
-
 def boton_rastreo():
     """Vuelve al modo rastreo (barrido automático)."""
     enviar(P.cmd_modo_auto())
@@ -797,7 +757,6 @@ def boton_rastreo():
 
 
 #  Botón: Aplicar periodo T/H 
-
 def boton_periodo_th():
     """Envía el nuevo periodo de temperatura/humedad (en segundos)."""
     global periodo_th
@@ -815,7 +774,6 @@ def boton_periodo_th():
 
 
 #  Botón: Aplicar periodo distancia 
-
 def boton_periodo_dist():
     """Envía el nuevo periodo de medida de distancia (en segundos)."""
     try:
@@ -831,7 +789,6 @@ def boton_periodo_dist():
 
 
 #  Botón: Aplicar periodo posición 
-
 def boton_periodo_pos():
     """Envía el nuevo periodo de envío de la posición (en segundos)."""
     try:
@@ -847,7 +804,6 @@ def boton_periodo_pos():
 
 
 #  Botón: Fijar ángulo 
-
 def boton_angulo():
     """Orienta el radar al ángulo escrito (0-359)."""
     try:
@@ -863,7 +819,6 @@ def boton_angulo():
 
 
 #  Botón: Aplicar umbral 
-
 def boton_umbral():
     """Cambia el umbral de la alarma de temperatura (no se envía al satélite)."""
     global umbral, medias_altas
@@ -878,7 +833,6 @@ def boton_umbral():
 
 
 #  Botón: Probar checksum (corromper) 
-
 def boton_corromper():
     """Activa en el satélite la prueba de checksum: altera 1 de cada N
     mensajes después de calcular su checksum (0 = desactivada)."""
@@ -895,7 +849,6 @@ def boton_corromper():
 
 
 #  Botón: Pedir foto 
-
 def boton_foto():
     """Pide una foto a la cámara del satélite (solo si no hay otra en curso)."""
     if estado_foto == FOTO_LIBRE:
@@ -904,7 +857,6 @@ def boton_foto():
 
 
 #  Botón: Añadir observación 
-
 def boton_observacion():
     """Guarda en el registro la observación escrita por el usuario."""
     texto = ent_observacion.get().strip()
@@ -918,7 +870,6 @@ def boton_observacion():
 
 
 #  Botones: vistas de la órbita 
-
 def vista_orbita(elev, azim):
     """Coloca la cámara de la gráfica 3D.
     Parámetros: elev, azim (grados). Resultado: ninguno."""
@@ -937,7 +888,6 @@ def boton_borrar_orbita():
 
 
 #  Menú lateral 
-
 def mostrar_vista(nombre):
     """Enseña una vista (gráfica, datos y botones) y oculta las demás.
     Parámetros: nombre (clave de 'vistas'). Resultado: ninguno."""
@@ -956,7 +906,6 @@ def mostrar_vista(nombre):
 
 
 #  Registro 
-
 def leer_hora(entrada, segundos):
     """Convierte el texto HH:MM de un filtro en hora (None si está vacío).
     Parámetros: entrada (Entry), segundos (int). Resultado: time o None."""
@@ -1003,7 +952,6 @@ def quitar_filtros():
 
 
 #  Cerrar ventana 
-
 def cerrar():
     """Cierra el puerto serie y la ventana."""
     ser.close()
@@ -1019,8 +967,6 @@ def cerrar():
 
 colores_widgets = []      # (widget, {opción de Tkinter: nombre del color})
 
-
-
 def pintar(widget, **colores):
     """Pone a un widget colores del tema y los apunta para poder cambiarlos.
     Ejemplo: pintar(etiqueta, bg='panel', fg='texto').
@@ -1028,7 +974,6 @@ def pintar(widget, **colores):
     widget.config(**{opcion: C[nombre] for opcion, nombre in colores.items()})
     colores_widgets.append((widget, colores))
     return widget
-
 
 
 def cambiar_tema(nombre_tema):
@@ -1059,12 +1004,10 @@ def cambiar_tema(nombre_tema):
     mostrar_vista(vista_actual)
 
 
-
 def nombre_del_color(color, posibles):
     """Busca a qué nombre del tema actual corresponde un color.
     Parámetros: color ("#RRGGBB"), posibles (nombres). Resultado: str."""
     return next((n for n in posibles if C[n] == color), posibles[0])
-
 
 
 def pintar_graficas():
@@ -1115,15 +1058,11 @@ def pintar_graficas():
         lienzo.draw_idle()
 
 
-
 #  PIEZAS DE LA INTERFAZ (para que todo tenga el mismo aspecto)
-
-
 FUENTE = ('Segoe UI', 10)
 FUENTE_NEGRITA = ('Segoe UI', 10, 'bold')
 FUENTE_TITULO = ('Segoe UI', 15, 'bold')
 FUENTE_DATO = ('Segoe UI', 17, 'bold')
-
 
 
 def crear_tarjeta(padre, titulo):
@@ -1139,7 +1078,6 @@ def crear_tarjeta(padre, titulo):
     return dentro
 
 
-
 def crear_dato(padre, nombre):
     """Crea una fila "nombre ........ VALOR".
     Parámetros: padre (widget), nombre (str). Resultado: Label del valor."""
@@ -1149,7 +1087,6 @@ def crear_dato(padre, nombre):
     valor = pintar(tk.Label(fila, text="--", font=FUENTE_DATO), bg='panel', fg='texto')
     valor.pack(side='right')
     return valor
-
 
 
 def crear_boton(padre, texto, orden, **opciones):
@@ -1162,7 +1099,6 @@ def crear_boton(padre, texto, orden, **opciones):
                             activebackground='menu_activo', activeforeground='texto_menu')
 
 
-
 def crear_entrada(padre, inicial, ancho=6):
     """Crea una casilla de escritura.
     Parámetros: padre, inicial (str), ancho (int). Resultado: Entry."""
@@ -1171,7 +1107,6 @@ def crear_entrada(padre, inicial, ancho=6):
                               insertbackground='texto', highlightbackground='borde')
     entrada.insert(0, inicial)
     return entrada
-
 
 
 def crear_ajuste(padre, texto, inicial, texto_boton, orden):
@@ -1187,7 +1122,6 @@ def crear_ajuste(padre, texto, inicial, texto_boton, orden):
     entrada.bind('<Return>', lambda evento: orden())
     crear_boton(fila, texto_boton, orden).pack(side='right')
     return entrada
-
 
 
 def crear_vista(nombre, titulo, con_panel=True):
@@ -1213,7 +1147,6 @@ def crear_vista(nombre, titulo, con_panel=True):
     return grafica, panel
 
 
-
 def crear_lienzo(figura, padre):
     """Mete una figura de matplotlib dentro de un marco.
     Parámetros: figura (Figure), padre (widget). Resultado: FigureCanvasTkAgg."""
@@ -1225,12 +1158,9 @@ def crear_lienzo(figura, padre):
     return lienzo
 
 
-
-
 #  INTERFAZ
 
 #  Puerto y ventana 
-
 try:
     ser = serial.Serial(PUERTO, BAUDIOS, timeout=0.1)
 except serial.SerialException:
@@ -1252,9 +1182,7 @@ ventana.rowconfigure(1, weight=1)
 ventana.columnconfigure(1, weight=1)
 
 
-
 #  BARRA SUPERIOR: título y alarmas 
-
 f_barra = pintar(tk.Frame(ventana), bg='barra')
 f_barra.grid(row=0, column=0, columnspan=2, sticky='ew')
 
@@ -1286,7 +1214,6 @@ for lbl, nombre in [(lbl_alarma_th, "Sensor T/H"), (lbl_alarma_dist, "Sensor dis
 
 
 #  MENÚ LATERAL 
-
 f_menu = pintar(tk.Frame(ventana, width=200), bg='menu')
 f_menu.grid(row=1, column=0, sticky='ns')
 f_menu.pack_propagate(False)
@@ -1326,7 +1253,6 @@ zona_vistas = pintar(tk.Frame(ventana), bg='fondo')
 zona_vistas.grid(row=1, column=1, sticky='nsew', padx=12, pady=10)
 zona_vistas.rowconfigure(0, weight=1)
 zona_vistas.columnconfigure(0, weight=1)
-
 
 
 #  Vista: Temperatura y humedad 
