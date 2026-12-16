@@ -1,25 +1,13 @@
 """Cola circular de capacidad fija (para la media móvil de las últimas N temperaturas) - v4.0."""
 
-
-
-
-
-
-
-
-
-
-# ==================================================================
 #  COLA CIRCULAR
-# ==================================================================
-
 
 class CircularQueue:
     """Cola circular: cuando está llena, push() sobrescribe el valor más antiguo."""
 
 
 
-    # ---------------------------- Creación ----------------------------
+    #  Creación 
 
     def __init__(self, capacidad):
         """Crea la cola vacía.
@@ -34,7 +22,7 @@ class CircularQueue:
 
 
 
-    # ---------------------------- Escritura ---------------------------
+    #  Escritura 
 
     def push(self, valor):
         """Añade un valor; si la cola está llena sustituye al más antiguo.
@@ -52,7 +40,7 @@ class CircularQueue:
 
 
 
-    # ---------------------------- Consulta ----------------------------
+    #  Consulta 
 
     def mean(self):
         """Media de los valores guardados.
