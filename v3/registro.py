@@ -15,17 +15,7 @@ cerrar la aplicación.
 """
 
 
-
-
-
-
-
-
-
-
-# ==================================================================
 #  LIBRERÍAS Y CONSTANTES
-# ==================================================================
 
 import os
 from datetime import datetime
@@ -41,17 +31,7 @@ FORMATO_FECHA = "%Y-%m-%d %H:%M:%S"
 
 
 
-
-
-
-
-
-
-
-# ==================================================================
 #  ESCRITURA
-# ==================================================================
-
 
 def formatear_evento(momento, tipo, descripcion):
     """Convierte un evento en la línea de texto que se guarda en el fichero.
@@ -77,18 +57,7 @@ def registrar(fichero, tipo, descripcion, momento=None):
     return linea
 
 
-
-
-
-
-
-
-
-
-# ==================================================================
 #  LECTURA
-# ==================================================================
-
 
 def parsear_evento(linea):
     """Interpreta una línea del fichero de registro.
@@ -127,15 +96,7 @@ def leer_eventos(fichero):
 
 
 
-
-
-
-
-
-# ==================================================================
 #  FILTROS
-# ==================================================================
-
 
 def filtrar(eventos, dia=None, desde=None, hasta=None, tipo=None):
     """Filtra una lista de eventos. Los filtros que valen None no se aplican.
