@@ -1,0 +1,10 @@
+# Claves de cifrado reales (NO subir nunca)
+claves_v4_1.h
+
+# Datos que genera la interfaz al ejecutarse
+eventos.txt
+fotos/
+
+# Python
+__pycache__/
+*.pyc
