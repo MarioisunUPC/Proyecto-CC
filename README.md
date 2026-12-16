@@ -1,205 +1,244 @@
-# Satélite y estación de tierra — Versión 3
+<div align="center">
 
-Proyecto de la asignatura: un **satélite** simulado con un Arduino, una **estación de tierra** con otro Arduino y una **interfaz gráfica en Python** que muestra los datos y envía órdenes al satélite.
+# Proyecto CC — Satélite y estación de tierra
+### Versión 4.1 · Entrega final
 
- **Vídeo de la versión 3:** [https://youtu.be/fMMEfF1ee14]
+**Un nanosatélite educativo que mide, vigila, fotografía y transmite por radio LoRa cifrada, con una estación de tierra que se maneja sola.**
+
+![Versión](https://img.shields.io/badge/versi%C3%B3n-4.1-4CC9F0?style=for-the-badge)
+![Arduino](https://img.shields.io/badge/Arduino-Uno%2FNano-00979D?style=for-the-badge&logo=arduino&logoColor=white)
+![ESP32-S3](https://img.shields.io/badge/ESP32--S3-CAM-E7352C?style=for-the-badge&logo=espressif&logoColor=white)
+![Python](https://img.shields.io/badge/Python-Tkinter-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![LoRa](https://img.shields.io/badge/radio-LoRa%20SX1276-FFB703?style=for-the-badge)
+![AES](https://img.shields.io/badge/cifrado-AES--128%20CTR-3DDC97?style=for-the-badge)
+
+[▶ Ver el vídeo de presentación (v4)](URL_VIDEO_V4)
+
+</div>
 
 ---
 
-## Novedades de la versión 3
+## Vídeos de las cuatro versiones
 
-| Punto | Novedad | Dónde está |
+| Versión | Qué se presenta | Vídeo |
 | --- | --- | --- |
-| 6.1 | **Checksum**: cada mensaje de radio lleva `*HH` (suma de sus bytes truncada a un byte). Si no coincide, se descarta. Prueba de mensajes corruptos desde la interfaz. | `sateliteANTENA.ino`, `tierraANTENA.ino` (sección CHECKSUM) |
-| 6.2 | **Posición del satélite**: órbita circular ecuatorial a 400 km, simulada con compresión de tiempo 90x y mostrada en una gráfica 2D. | `tareaPosicion()` en el satélite, gráfica de órbita en la interfaz |
-| 6.3 | **Comunicación inalámbrica LoRa** (DORJI SX1276) en lugar del cable. Envío por ventanas y protocolo de silencio para los comandos. | `tareaEnvio()` en el satélite, `tareaComandos()` en tierra |
-| 6.4 | **Registro de eventos** (comandos, alarmas y observaciones) guardado en `eventos.txt` y consultable con filtros por día, hora y tipo. | `registro.py`, marco "Registro de eventos" de la interfaz |
+| **v1** | Temperatura con DHT11 y gráfica en vivo | [▶ Ver](https://youtu.be/vMR-2T-P4Nw) |
+| **v2** | Radar de 360º, media móvil, comandos y alarmas | [▶ Ver](URL_VIDEO_V2) |
+| **v3** | LoRa, checksum, órbita y registro de eventos | [▶ Ver](https://youtu.be/fMMEfF1ee14) |
+| **v4** | **Cámara, fotos por radio, órbita 3D, cifrado** | [▶ Ver](URL_VIDEO_V4) |
+
+
+---
+
+## La versión 4 en una frase
+
+El satélite **hace una foto, la parte en trozos, la manda por radio cifrada y la estación de tierra la reconstruye en directo**. Si un trozo se pierde, lo pide otra vez. Todo con una interfaz de tres temas que no se bloquea.
+
+## Qué ofrece 
+
+| Capacidad | Qué te da | Cómo se consigue |
+| --- | --- | --- |
+| 📸 **Foto desde órbita** | Imágenes JPEG con flash, recibidas por radio y mostradas mientras llegan | ESP32-S3 + cámara OV3660; trozos de 45 B en Base64 |
+| 🔁 **Recuperación de paquetes** | La foto llega completa aunque la radio pierda trozos | Mosaico verde/gris/naranja y reenvío automático (ARQ) |
+| 📡 **Radar de 360º** | Detección de obstáculos en todas las direcciones | 2 × HC-SR04 espalda con espalda sobre un servo de 180º |
+| 🌍 **Órbita en 3D** | Posición del satélite sobre una Tierra que se gira con el ratón | Órbita circular ecuatorial a 400 km, tiempo comprimido 90× |
+| 🌡️ **Telemetría ambiental** | Temperatura, humedad y media móvil de las 10 últimas medidas | DHT11 + cola circular (en el satélite o en tierra, a elegir) |
+| 🔐 **Comunicaciones cifradas** | Nadie con un receptor LoRa lee vuestros datos | AES-128 en modo CTR, contador anti-repetición en EEPROM |
+| 🛡️ **Robustez demostrable** | Detecta mensajes corruptos, sensores caídos y pérdida de enlace | Checksum `*HH`, alarmas, protocolo de silencio con confirmación |
+| 🎛️ **Control total** | Periodos, modos del radar, joystick, umbral de alarma | Interfaz por vistas + joystick analógico con histéresis |
+| 🗂️ **Registro persistente** | Todo queda guardado y se puede filtrar | `eventos.txt` con filtros por día, hora y tipo |
+| 🎨 **3 temas** | Espacio profundo, Control de misión y Marte | Cambio en caliente, sin perder datos |
+
+---
+
+## 🧩 Arquitectura
+
+```mermaid
+flowchart LR
+    subgraph SAT["🛰️ SATÉLITE"]
+        direction TB
+        A["Arduino Uno/Nano<br/>satelite_v4.1.ino"]
+        S1["DHT11<br/>temperatura y humedad"]
+        S2["2 × HC-SR04 + servo<br/>radar 360º"]
+        S3["Órbita simulada<br/>X, Y, Z, altitud"]
+        E["ESP32-S3 CAM<br/>camara_v4.1.ino"]
+        S1 --> A
+        S2 --> A
+        S3 --> A
+        E <-->|"UART 9600 baud<br/>divisor 5V→3,3V<br/>trozos de 45 B Base64"| A
+    end
+    subgraph TIERRA["🌍 ESTACIÓN DE TIERRA"]
+        direction TB
+        G["Arduino de tierra<br/>tierra_v4.1.ino"]
+        J["Joystick + LEDs<br/>de estado y alarma"]
+        PC["PC · Python / Tkinter<br/>estacion_tierra_v4.0.py"]
+        J --> G
+        G <-->|"USB 115200 baud"| PC
+    end
+    A <-->|"LoRa 9600 baud · AES-128 CTR · checksum"| G
+```
+
+### El viaje de un dato
+
+```
+ sensor ──► lote de 600 ms ──► checksum *HH ──► AES-128 CTR ──► Base64 ──► LoRa
+                                                                            │
+ interfaz ◄── línea de texto ◄── comprueba *HH ◄── descifra ◄── Base64 ◄────┘
+```
+
+### El viaje de una foto
+
+```
+ [Pedir foto] ─► Arduino de tierra ─► satélite ─► ESP32: foto JPEG en PSRAM
+                                                      │
+        trozo 0, 1, 2 … (45 bytes → 60 caracteres Base64, uno por ventana)
+                                                      ▼
+ mosaico de trozos ◄─ tierra ◄─ radio cifrada ◄─ satélite
+   verde  = llegado        Si falta uno ─► tierra pide "13:n" ─► se reenvía (naranja)
+   gris   = falta          Al completarse ─► fotos/foto_AAAAMMDD_HHMMSS.jpg
+```
 
 ---
 
 ## Estructura del repositorio
 
 ```
-├── sateliteANTENA.ino        Arduino satélite
-├── tierraANTENA.ino          Arduino de tierra (puente radio ↔ PC)
-├── v3_EstacionTierra.py      Interfaz gráfica (programa que se ejecuta)
-├── protocolos.py             Protocolo de aplicación (tramas, comandos, checksum)
-├── registro.py               Registro de eventos (6.4)
-├── cola_circular.py          Cola circular para la media de las 10 últimas temperaturas
-├── tests/                    Tests unitarios
-│   ├── test_protocolos.py
-│   ├── test_registro.py
-│   └── test_cola_circular.py
-└── pruebas/                  Programas de diagnóstico del enlace radio
-    ├── prueba_rx_satelite.ino
-    └── prueba_tx_tierra.ino
+├── README.md
+├── .gitignore               ← incluye claves_v4_1.h (clave secreta)
+├── v1/                      Versión 1
+├── v2/                      Versión 2
+├── v3/                      Versión 3
+├── v4/                      ★ Versión final
+│   ├── satelite_v4.1/       Arduino satélite (+ cripto_v4_1.h)
+│   ├── tierra_v4.1/         Arduino de tierra (+ cripto_v4_1.h)
+│   ├── camara_v4.1/         ESP32-S3 CAM
+│   ├── estacion_tierra/     Interfaz Python y módulos
+│   ├── tools/               Referencia del cifrado en Python
+│   ├── tests/               Tests unitarios
+│   └── pruebas/             Programas de diagnóstico
+└── docs/                    Guion del vídeo y notas
 ```
 
 ---
 
-## Qué hace cada parte
+## Puesta en marcha
 
-### Satélite (`sateliteANTENA.ino`)
-- Lee temperatura y humedad (DHT11) y detecta si el sensor falla.
-- Calcula, si se le pide, la media de las 10 últimas temperaturas (cola circular).
-- Radar de 360º: dos HC-SR04 espalda con espalda sobre un servo de 180º. Modos rastreo, manual (joystick) y ángulo fijo.
-- Detecta fallos de los sensores de distancia.
-- Simula su posición en órbita.
-- Junta todos los datos y los envía cada 600 ms en un único paquete de radio, con checksum.
+### 1. Material
 
-### Tierra (`tierraANTENA.ino`)
-- Recibe los datos del satélite, comprueba el checksum y el formato, y los reenvía al PC.
-- Avisa al PC si un mensaje llega corrupto (`10:`) o si se pierde la comunicación (`9:1`).
-- Envía al satélite los comandos de la interfaz y del joystick con el protocolo de silencio.
-- LEDs de recepción y de alarmas (T/H, distancia, comunicación).
-
-### Interfaz (`v3_EstacionTierra.py`)
-- Tres gráficas: temperatura/humedad/media, radar y órbita.
-- Datos actuales, alarmas, estado del último comando y contador de mensajes corruptos.
-- Controles: parar/reanudar T/H, distancia y posición; periodos; media en tierra o satélite; modo rastreo; ángulo fijo; umbral de temperatura; prueba del checksum.
-- Registro de eventos: observaciones del usuario y ventana de consulta con filtros.
-
----
-
-## Montaje
-
-### Conexión del módulo LoRa (igual en los dos Arduinos)
-
-```
-LoRa TXD (pin 5) ------------------------> Arduino pin 10 (RX)
-LoRa RXD (pin 4) <-- divisor de tensión <-- Arduino pin 11 (TX)
-LoRa EN  (pin 3) --> GND
-```
-
-El divisor son 3 resistencias de 10 kΩ en serie entre el pin 11 y GND. El RXD del LoRa se toma **después de la primera resistencia** contando desde el pin 11 (unos 3,3 V), porque el LoRa trabaja a 3,3 V y el Arduino a 5 V.
-
-### Configuración de los módulos (DRF Tool)
-Los dos módulos deben tener **la misma configuración**. Recomendado: RF_Factor **128 (SF7)**, BW 125K, UART 9600 baudios, paridad NO.
-
-### Pines del satélite
-| Elemento | Pin |
+| Nodo | Componentes |
 | --- | --- |
-| DHT11 | 2 |
-| HC-SR04 frontal (TRIG / ECHO) | 7 / 6 |
-| HC-SR04 trasero (TRIG / ECHO) | 12 / 13 |
-| Servo | 9 |
-| LED de transmisión | 8 |
+| Satélite | Arduino Uno/Nano, DHT11, 2 × HC-SR04, servo, módulo LoRa, LED, ESP32-S3 WROOM CAM (Freenove, OV3660), 3 resistencias iguales para el divisor |
+| Tierra | Arduino, módulo LoRa, joystick analógico, 4 LEDs, PC con USB |
 
-### Pines de tierra
-| Elemento | Pin |
-| --- | --- |
-| Joystick (eje X) | A0 |
-| LED recepción | 8 |
-| LED alarma T/H | 7 |
-| LED alarma distancia | 6 |
-| LED alarma comunicación | 5 |
+### 2. Librerías
 
----
+- Arduino IDE: **DHT sensor library** (Adafruit) y **Crypto** (Rhys Weatherley).
+- Python 3:
 
-## Cómo ponerlo en marcha
-
-1. Instalar en el IDE de Arduino la librería **DHT sensor library** (Adafruit).
-2. Subir `sateliteANTENA.ino` al Arduino satélite y `tierraANTENA.ino` al Arduino de tierra.
-3. Instalar las librerías de Python:
-   ```
-   pip install pyserial matplotlib numpy
-   ```
-4. En `v3_EstacionTierra.py`, poner en `PUERTO` el puerto COM del Arduino de tierra.
-5. Cerrar el Monitor Serie de Arduino (si está abierto, Python no puede usar el puerto) y ejecutar:
-   ```
-   python v3_EstacionTierra.py
-   ```
-
----
-
-## Protocolo de aplicación
-
-Mensajes de texto acabados en `\n`, con los campos separados por `:`. El primer campo es el código. Por radio, cada mensaje lleva además `*HH` al final (checksum).
-
-### Satélite → Tierra
-| Trama | Significado |
-| --- | --- |
-| `0:` | El satélite está en silencio: tierra ya puede enviar el comando |
-| `1:<temp>:<hum>` | Temperatura (ºC) y humedad (%) |
-| `2:<distF>:<distT>:<ang>:<modo>` | Distancias (cm) frontal y trasera; -1 = sin eco, -2 = envío parado. Ángulo del servo (0-180). Modo: 0 rastreo, 1 manual, 2 fijo |
-| `3:` | Alarma: fallo del DHT11 |
-| `4:` | Latido (el satélite sigue vivo) |
-| `5:` | Alarma: fallo de un sensor de distancia |
-| `6:<media>` | Media de las 10 últimas temperaturas (si se calcula en el satélite) |
-| `7:<x>:<y>:<z>` | Posición del satélite (m) |
-| `8:<cod>:<valor>` | Confirmación de un comando recibido |
-
-### Arduino de tierra → PC
-| Trama | Significado |
-| --- | --- |
-| `9:<0\|1>` | Estado del enlace: 1 = fallo de comunicación, 0 = recuperado |
-| `10:` | Mensaje corrupto descartado por el checksum |
-
-### Tierra → Satélite
-| Comando | Significado |
-| --- | --- |
-| `0:` | Petición de silencio |
-| `1:<ms>` | Periodo de T/H (1000 - 60000 ms) |
-| `2:<dir>` | Joystick: -1, 0, 1 |
-| `3:` | Modo rastreo |
-| `4:<0\|1>` | Parar / reanudar T/H |
-| `5:<0\|1>` | Parar / reanudar distancia |
-| `6:<ms>` | Periodo de distancia (50 - 5000 ms) |
-| `7:<ang>` | Ángulo fijo (0 - 359º) |
-| `8:<0\|1>` | Media en tierra (0) o en el satélite (1) |
-| `9:<0\|1>` | Parar / reanudar posición |
-| `10:<ms>` | Periodo de posición (500 - 10000 ms) |
-| `11:<n>` | Prueba de checksum: corromper 1 de cada n mensajes (0 = no) |
-
-### Envío de comandos: protocolo de silencio
-La radio es half-duplex: mientras el satélite transmite no oye nada. Por eso un comando llega en cuatro pasos:
-1. Tierra repite `0:` hasta que el satélite lo oye.
-2. El satélite deja de transmitir y contesta `0:`.
-3. Tierra envía el comando con el canal libre.
-4. El satélite lo ejecuta, contesta `8:<cod>:<valor>` y vuelve a transmitir.
-
-Si no llega la confirmación, tierra vuelve a empezar. Si en 10 s no se ha confirmado, el comando se descarta y la interfaz lo marca como "SIN CONFIRMAR".
-
-### Checksum
-Suma de todos los bytes del mensaje truncada a un byte (0-255), escrita en dos cifras hexadecimales detrás de `*`. Ejemplo: `1:23.4:45.0*33`. Se escribe en hexadecimal y no como un byte suelto porque un byte cualquiera podría valer 10 (`\n`) y partir el mensaje.
-
----
-
-## Registro de eventos
-
-Los eventos se guardan en `eventos.txt`, junto a la interfaz, una línea por evento:
-
-```
-2026-12-04 10:31:05;COMANDO;Detener envío de temperatura/humedad  [4:0]
-2026-12-04 10:33:40;ALARMA;Sensor T/H: FALLO
-2026-12-04 10:40:00;OBSERVACION;Salgo un momento a comer
+```bash
+pip install pyserial matplotlib numpy pillow pycryptodome
 ```
 
-- **COMANDO:** cada comando enviado al satélite (también el joystick).
-- **ALARMA:** cuando una alarma salta o se recupera, los mensajes corruptos y los comandos sin confirmar.
-- **OBSERVACION:** lo que escribe el usuario en la casilla "Observación".
+### 3. Claves de cifrado
 
-El botón **"Ver registro"** abre una ventana para consultarlos filtrando por día, franja horaria y tipo.
+```bash
+python v4/tools/cripto_referencia_v4_1.py generar
+```
+
+Copia `claves_v4_1.example.h` como **`claves_v4_1.h`** en `satelite_v4.1/` y `tierra_v4.1/` (el mismo contenido en las dos) y pega la clave generada. Este fichero **no se sube a GitHub**.
+
+Para comprobar que Arduino y Python hacen la misma cuenta, activa `cripto_autotest(Serial)` en `setup()` y compara con `python v4/tools/cripto_referencia_v4_1.py prueba`.
+
+### 4. Subir los programas
+
+| Placa | Programa | Ajustes |
+| --- | --- | --- |
+| Arduino satélite | `satelite_v4.1.ino` | Desconectar el cable del pin 0 al subir el programa |
+| Arduino de tierra | `tierra_v4.1.ino` | — |
+| ESP32-S3 | `camara_v4.1.ino` | Placa *ESP32S3 Dev Module*, PSRAM *OPI*, Flash 8 MB, USB CDC On Boot *Disabled*, USB-C "USB UART" |
+
+Los dos módulos LoRa con la **misma configuración** (DRF Tool): RF_Factor 128 (SF7), BW 125K, UART 9600.
+
+### 5. Conexiones de la cámara
+
+```
+ESP32 pin 42 (TX) ───────────────────► Arduino satélite pin 0 (RX)
+ESP32 pin 41 (RX) ◄── divisor 5V→3,3V ◄─ Arduino satélite pin 1 (TX)
+ESP32 GND ──────────────────────────── GND
+```
+
+La ESP32 se alimenta por su propio USB (powerbank), no por el 5 V del Arduino.
+
+### 6. Lanzar la estación de tierra
+
+```bash
+cd v4/estacion_tierra
+# Edita PUERTO en estacion_tierra_v4.0.py (por ejemplo 'COM7')
+python estacion_tierra_v4.0.py
+```
+
+Cierra antes el Monitor Serie de Arduino. Las fotos se guardan en `fotos/` y el registro en `eventos.txt`.
+
+### 7. Tests
+
+```bash
+python -m unittest discover v4/tests
+```
 
 ---
 
-## Tests unitarios
+## Robustez: lo que hemos demostrado
 
-Desde la carpeta del proyecto:
+| Fallo | Qué ocurre | Cómo se ve |
+| --- | --- | --- |
+| Mensaje alterado en el aire | El checksum no coincide y se descarta | Contador "Mensajes corruptos" en naranja |
+| Trozos de foto perdidos | Tierra los pide otra vez, uno a uno | Casillas naranjas que pasan a verde |
+| DHT11 desconectado | Alarma a los 5 s y hueco en la gráfica | "Sensor T/H: FALLO" en rojo, LED en tierra |
+| Sensor de distancia caído | Alarma tras 20 medidas sin respuesta | "Sensor distancia: FALLO" |
+| Radio apagada | Alarma a los 5 s sin señal | "Comunicación: FALLO"; se recupera sola |
+| Comando que no llega | Se repite con el protocolo de silencio; a los 12 s se marca | "SIN CONFIRMAR" y queda en el registro |
+| Aviso de foto perdido (v4.1) | El satélite pide que la ESP32 lo repita sin hacer otra foto | La foto sigue sin intervención |
+| Trama repetida o cifrado roto | Contador anti-repetición y formato Base64 | Se ignora o cuenta como corrupta |
 
-```
-python -m unittest discover tests
-```
-
-Cubren el protocolo (incluidos el checksum y las tramas nuevas), el registro de eventos y la cola circular.
+Todo se puede provocar en vivo: el botón **"Probar checksum"** corrompe 1 de cada *N* mensajes a propósito.
 
 ---
 
-## Diagnóstico del enlace radio
+## Seguridad: qué protege y qué no
 
-Si los datos llegan del satélite a tierra pero los comandos no llegan al satélite:
+- **Confidencialidad:** todo lo que viaja por LoRa, en los dos sentidos, va cifrado con AES-128 en modo CTR. El bloque contador incluye un IV fijo, la dirección del enlace y un contador de trama de 32 bits guardado en EEPROM, que nunca se repite aunque se reinicie la placa.
+- **Anti-repetición:** el receptor ignora tramas con contador menor o igual al último aceptado.
+- **Límite conocido:** CTR no autentica. El checksum de 8 bits detecta errores de radio, no ataques. Para autenticar de verdad habría que añadir un MAC (AES-GCM o ChaChaPoly), y queda como línea futura.
+- **Acceso físico:** el ATmega328 no protege su memoria flash, así que quien tenga la placa en la mano puede leer la clave.
 
-1. Comprobar en DRF Tool que los dos módulos tienen la misma configuración (RF_Factor 128).
-2. Medir el pin RXD del LoRa de tierra: en reposo debe marcar unos 3,3 V.
-3. Subir los programas de la carpeta `pruebas/`: `prueba_rx_satelite.ino` muestra en el Monitor Serie todo lo que le llega al satélite, y `prueba_tx_tierra.ino` envía `0:` cada segundo desde tierra.
-4. En el satélite, `#define PRUEBA_SOLO_RX 1` hace que solo escuche: el LED de TX se enciende 300 ms con cada línea recibida.
+---
+
+## Evolución del proyecto
+
+| Versión | Novedades |
+| --- | --- |
+| **v1** | Temperatura y humedad con DHT11, gráfica dinámica incrustada en Tkinter, parar/reanudar sin bloquear la interfaz (`threading`), alarma de fallo del sensor y alarma de enlace caído |
+| **v2** | **Radar de 360º** (2 HC-SR04 + servo), media de las 10 últimas temperaturas (en tierra o en el satélite), alarma de temperatura alta, cambio de periodos, joystick y alarma de fallo del sensor de distancia |
+| **v3** | **Radio LoRa** con envío por ventanas y protocolo de silencio, **checksum**, **órbita simulada** y **registro de eventos** |
+| **v4** | **Cámara ESP32-S3** con fotos en trozos y reconstrucción en vivo, **reenvío automático**, **radar 360º con dos sensores**, **órbita 3D**, **interfaz por vistas con tres temas**, USB a 115200 baud y **cifrado AES-128 CTR** |
+
+---
+
+## Protocolo de aplicación 
+
+Líneas de texto con campos separados por `:`. El primero es el código. Por radio, cada línea lleva `*HH` (checksum) y cada lote va cifrado.
+
+**Satélite → Tierra:** `1` temperatura/humedad · `2` distancias y ángulo · `3` fallo DHT11 · `4` latido · `5` fallo de distancia · `6` media · `7` posición · `8` confirmación · `11` foto hecha · `12` trozo de foto · `13` error de cámara
+
+**Tierra → PC:** `9` estado del enlace · `10` mensaje corrupto
+
+**Tierra → Satélite:** `0` silencio · `1`–`11` configuración · `12:<id>` hacer foto · `13:<n>` reenviar trozo *n*
+
+Detalle completo en `v4/estacion_tierra/protocolos_v4_0.py`.
+
+---
+
+## Verificación
+
+- El cifrado compilado para PC con la librería Crypto coincide byte a byte con la referencia en Python (`tools/cripto_referencia_v4_1.py test`).
+- Los módulos Python (protocolo, checksum, foto en trozos, registro, cola circular) tienen tests unitarios.
