@@ -1,7 +1,6 @@
 """
-==================================================================
  ESTACIÓN DE TIERRA - Versión 4.0
-==================================================================
+
  Interfaz gráfica que recibe los datos del satélite (a través del
  Arduino de tierra) y le envía comandos.
 
@@ -33,21 +32,14 @@
 
  Nombres de los módulos: los que se importan llevan "_v4_0" y no "v4.0"
  porque Python no deja importar un fichero con un punto en el nombre.
-==================================================================
+
 """
 
 
 
 
 
-
-
-
-
-
-# ==================================================================
 #  LIBRERÍAS
-# ==================================================================
 
 import os
 import random
@@ -75,34 +67,24 @@ from tema_v4_0 import TEMAS, TEMA_INICIAL
 C = dict(TEMAS[TEMA_INICIAL])    # Colores en uso (los cambia el desplegable)
 
 
-
-
-
-
-
-
-
-
-# ==================================================================
 #  CONFIGURACIÓN
-# ==================================================================
 
 
-# ------------------------------ Puerto serie ------------------------------
+#  Puerto serie 
 
 PUERTO = 'COM7'
 BAUDIOS = 115200         # Igual que BAUDIOS_PC en tierra_v4.0.ino
 
 
 
-# ------------------------- Temperatura y humedad --------------------------
+#  Temperatura y humedad 
 
 MAX_PUNTOS = 60          # Puntos que se ven en la gráfica de temperatura
 N_MEDIA = 10             # Temperaturas que se usan para la media
 
 
 
-# --------------------------------- Radar ----------------------------------
+#  Radar 
 
 DIST_MAX = 70            # Radio máximo del radar (cm)
 MEMORIA_RADAR = 5        # Segundos que un punto se queda en el radar
@@ -110,7 +92,7 @@ SALTO_MAX = 0            # Si dos puntos están a más grados, no se unen con l�
 
 
 
-# -------------------------------- Órbita ----------------------------------
+#  Órbita 
 
 R_TIERRA_KM = 6371       # Radio de la Tierra (km) para dibujarla
 LIM_ORBITA_KM = 7500     # Límite inicial de los ejes de la gráfica de órbita
@@ -118,13 +100,13 @@ MAX_PUNTOS_ORBITA = 300  # Posiciones que se guardan en la gráfica
 
 
 
-# ------------------------------- Comandos ---------------------------------
+#  Comandos 
 
 TIMEOUT_CMD = 12         # Segundos sin confirmación -> "SIN CONFIRMAR"
 
 
 
-# -------------------------- Registro de eventos ---------------------------
+#  Registro de eventos 
 
 # Fichero de texto junto a este programa (no se borra al cerrar)
 CARPETA = os.path.dirname(os.path.abspath(__file__))
@@ -132,7 +114,7 @@ FICHERO_EVENTOS = os.path.join(CARPETA, "eventos.txt")
 
 
 
-# --------------------------------- Cámara ---------------------------------
+#  Cámara 
 
 CARPETA_FOTOS = os.path.join(CARPETA, "fotos")   # Donde se guardan las fotos completas
 ANCHO_VISOR, ALTO_VISOR = 480, 360               # Tamaño del visor (píxeles)
@@ -150,17 +132,9 @@ TROZOS_DETRAS = 3        # Un hueco con estos trozos ya llegados detrás se da p
 
 
 
-
-
-
-
-# ==================================================================
 #  VARIABLES GLOBALES
-# ==================================================================
 
-
-# ------------------------- Temperatura y humedad --------------------------
-
+#  Temperatura y humedad 
 tiempos, temps, hums, medias = [], [], [], []
 cola_temps = CircularQueue(N_MEDIA)
 t0 = time.time()
@@ -168,30 +142,26 @@ ultimo_dato_th = time.time()
 
 
 
-# --------------------------------- Radar ----------------------------------
-
+#  Radar 
 radar = np.full(360, np.nan)   # Distancia medida en cada grado (NaN = nada)
 radar_t = np.zeros(360)        # Momento en que se midió cada grado
 angulo = 90                    # Ángulo actual del servo
 
 
 
-# -------------------------------- Órbita ----------------------------------
-
+#  Órbita 
 orb_x, orb_y, orb_z = [], [], []   # Posiciones recibidas del satélite (km)
 
 
 
-# --------------------------------- Vistas ---------------------------------
-
+#  Vistas 
 vista_actual = 'th'            # Vista que se está viendo
 vistas = {}                    # Nombre -> marco de la vista
 botones_menu = {}              # Nombre -> botón del menú lateral
 
 
 
-# ------------------------ Estado de los controles -------------------------
-
+#  Estado de los controles 
 th_activo = True
 dist_activo = True
 pos_activo = True
@@ -202,21 +172,18 @@ medias_altas = 0               # Medias seguidas por encima del umbral
 
 
 
-# ------------------------------- Comandos ---------------------------------
-
+#  Comandos 
 comandos_pendientes = {}       # Código -> [comando, momento de envío]
 
 
 
-# ----------------------- Alarmas y checksum -------------------------------
-
+#  Alarmas y checksum 
 estado_alarmas = {}            # Nombre de alarma -> activa (para registrar solo los cambios)
 num_corruptos = 0              # Mensajes descartados por checksum
 
 
 
-# --------------------------------- Cámara ---------------------------------
-
+#  Cámara 
 FOTO_LIBRE, FOTO_ESPERANDO, FOTO_RECIBIENDO = 0, 1, 2
 estado_foto = FOTO_LIBRE
 foto = None                    # FotoEnTrozos que se está recibiendo
@@ -232,21 +199,12 @@ imagen_visor = None            # Imagen del visor (Tkinter la borra si no se gua
 
 
 
-
-
-
-
-
-# ==================================================================
 #  FUNCIONES DE COMUNICACIÓN
-# ==================================================================
-
 
 def enviar(comando):
     """Envía un comando al Arduino de tierra y lo deja pendiente de
     confirmación. El Arduino de tierra se encarga de repetirlo por radio
-    (protocolo de silencio) hasta que el satélite lo confirma.
-    Parámetros: comando (str). Resultado: ninguno."""
+    (protocolo de silencio) hasta que el satélite lo confirma."""
     codigo, _ = P.valor_comando(comando)
     comandos_pendientes[codigo] = [comando, time.time()]
     try:
@@ -260,8 +218,7 @@ def enviar(comando):
 
 def revisar_comandos():
     """Avisa de los comandos que no se han confirmado en TIMEOUT_CMD
-    segundos. Se vuelve a llamar a sí misma cada 500 ms.
-    Parámetros: ninguno. Resultado: ninguno."""
+    segundos. Se vuelve a llamar a sí misma cada 500 ms."""
     ahora = time.time()
     for codigo, (comando, t_envio) in list(comandos_pendientes.items()):
         if ahora - t_envio > TIMEOUT_CMD:
@@ -275,8 +232,7 @@ def revisar_comandos():
 
 def confirmar_comando(codigo, valor):
     """Procesa una confirmación del satélite: si coincide con el comando
-    pendiente de ese código, se marca como confirmado.
-    Parámetros: codigo (str), valor (int). Resultado: ninguno."""
+    pendiente de ese código, se marca como confirmado."""
     # El joystick lo envía el Arduino de tierra, no la interfaz: se registra
     # aquí, cuando el satélite confirma que lo ha recibido
     if codigo == '2':
@@ -292,8 +248,7 @@ def confirmar_comando(codigo, valor):
 
 def leer_puerto():
     """Lee todas las líneas que hayan llegado, las procesa y redibuja.
-    Se vuelve a llamar a sí misma cada 100 ms.
-    Parámetros: ninguno. Resultado: ninguno."""
+    Se vuelve a llamar a sí misma cada 100 ms."""
     try:
         while ser.in_waiting > 0:
             linea = ser.readline().decode('utf-8', errors='ignore').strip()
@@ -312,8 +267,7 @@ def leer_puerto():
 
 
 def procesar_linea(linea):
-    """Interpreta una trama recibida según su código (ver protocolos_v4_0.py).
-    Parámetros: linea (str). Resultado: ninguno."""
+    """Interpreta una trama recibida según su código (ver protocolos_v4_0.py)."""
     global angulo, ultimo_dato_th
     codigo, campos = P.parsear_trama(linea)
     try:
@@ -415,21 +369,10 @@ def procesar_linea(linea):
 
 
 
-
-
-
-
-
-
-
-# ==================================================================
 #  FUNCIONES DE DATOS
-# ==================================================================
-
 
 def anadir_punto(t, h, media):
-    """Añade un punto a la gráfica de temperatura (máximo MAX_PUNTOS).
-    Parámetros: t, h, media (float). Resultado: ninguno."""
+    """Añade un punto a la gráfica de temperatura (máximo MAX_PUNTOS)."""
     tiempos.append(time.time() - t0)
     temps.append(t)
     hums.append(h)
@@ -440,8 +383,7 @@ def anadir_punto(t, h, media):
 
 
 def anadir_hueco():
-    """Añade un punto vacío (NaN) para que la gráfica muestre un hueco.
-    Parámetros: ninguno. Resultado: ninguno."""
+    """Añade un punto vacío (NaN) para que la gráfica muestre un hueco."""
     if temps and not np.isnan(temps[-1]):
         anadir_punto(np.nan, np.nan, np.nan)
         lbl_temp.config(text="--")
@@ -483,8 +425,7 @@ def guardar_posicion(x, y, z):
 
 
 def poner_limites_orbita(lim):
-    """Pone el mismo límite en los tres ejes (así la Tierra se ve redonda).
-    Parámetros: lim (km). Resultado: ninguno."""
+    """Pone el mismo límite en los tres ejes (así la Tierra se ve redonda)."""
     ax_o.set_xlim(-lim, lim)
     ax_o.set_ylim(-lim, lim)
     ax_o.set_zlim(-lim, lim)
@@ -492,9 +433,7 @@ def poner_limites_orbita(lim):
 
 
 def tapado_por_la_tierra(puntos):
-    """Dice qué puntos quedan detrás de la Tierra desde el punto de vista
-    actual (matplotlib no lo calcula solo).
-    Parámetros: puntos (array N x 3, km). Resultado: array de bool."""
+    """Dice qué puntos quedan detrás de la Tierra desde el punto de vista actual (matplotlib no lo calcula solo)."""
     elev, azim = np.radians(ax_o.elev), np.radians(ax_o.azim)
     mirada = np.array([np.cos(elev) * np.cos(azim),       # Hacia el observador
                        np.cos(elev) * np.sin(azim),
@@ -506,9 +445,7 @@ def tapado_por_la_tierra(puntos):
 
 
 def actualizar_orbita():
-    """Redibuja el ecuador, la trayectoria y el satélite: lo que queda
-    detrás de la Tierra se dibuja discontinuo y tenue.
-    Parámetros: ninguno. Resultado: ninguno."""
+    """Redibuja el ecuador, la trayectoria y el satélite: lo que queda detrás de la Tierra se dibuja discontinuo y tenue."""
     if vista_actual != 'orbita':
         return                                  # Se dibujará al abrir la vista
 
@@ -532,8 +469,7 @@ def actualizar_orbita():
 
 
 def comprobar_umbral(media):
-    """Activa la alarma si hay 3 medias seguidas por encima del umbral.
-    Parámetros: media (float). Resultado: ninguno."""
+    """Activa la alarma si hay 3 medias seguidas por encima del umbral."""
     global medias_altas
     lbl_media.config(text=f"{media:.1f} °C")
     if media > umbral:
@@ -546,8 +482,7 @@ def comprobar_umbral(media):
 
 def poner_alarma(etiqueta, activa, nombre):
     """Pinta una alarma en rojo (activa) o verde (OK). Cuando la alarma
-    cambia de estado lo apunta en el registro de eventos.
-    Parámetros: etiqueta (Label), activa (bool), nombre (str). Resultado: ninguno."""
+    cambia de estado lo apunta en el registro de eventos."""
     if activa:
         etiqueta.config(text=nombre + ": FALLO", bg=C['fallo'])
     else:
@@ -560,9 +495,7 @@ def poner_alarma(etiqueta, activa, nombre):
 
 
 def mensaje_corrupto():
-    """Cuenta un mensaje descartado por checksum, lo muestra en naranja
-    durante 2 s y lo apunta en el registro.
-    Parámetros: ninguno. Resultado: ninguno."""
+    """Cuenta un mensaje descartado por checksum, lo muestra en naranja durante 2 s y lo apunta en el registro."""
     global num_corruptos
     num_corruptos += 1
     lbl_corruptos.config(text=f"Mensajes corruptos: {num_corruptos}", bg=C['aviso'])
@@ -572,9 +505,7 @@ def mensaje_corrupto():
 
 
 def registrar_evento(tipo, descripcion):
-    """Guarda un evento en el fichero de registro sin parar la interfaz
-    si el fichero no se puede escribir.
-    Parámetros: tipo (str de R.TIPOS), descripcion (str). Resultado: ninguno."""
+    """Guarda un evento en el fichero de registro sin parar la interfaz si el fichero no se puede escribir."""
     try:
         R.registrar(FICHERO_EVENTOS, tipo, descripcion)
     except OSError as e:
@@ -583,8 +514,7 @@ def registrar_evento(tipo, descripcion):
 
 
 def dibujar():
-    """Actualiza la gráfica que se está viendo (las demás no hace falta).
-    Parámetros: ninguno. Resultado: ninguno."""
+    """Actualiza la gráfica que se está viendo (las demás no hace falta)."""
     if vista_actual == 'th':
         dibujar_th()
     elif vista_actual == 'radar':
@@ -593,8 +523,7 @@ def dibujar():
 
 
 def dibujar_th():
-    """Gráfica de temperatura, humedad, media y umbral.
-    Parámetros: ninguno. Resultado: ninguno."""
+    """Gráfica de temperatura, humedad, media y umbral."""
     linea_t.set_data(tiempos, temps)
     linea_h.set_data(tiempos, hums)
     linea_m.set_data(tiempos, medias)
@@ -629,22 +558,10 @@ def dibujar_radar():
     canvas_r.draw_idle()
 
 
-
-
-
-
-
-
-
-
-# ==================================================================
 #  FUNCIONES DE LA CÁMARA
-# ==================================================================
-
 
 def recibir_aviso_foto(tamano, num_trozos):
-    """La cámara ha hecho la foto: se prepara el visor para ir montándola.
-    Parámetros: tamano (bytes del JPEG), num_trozos (int). Resultado: ninguno."""
+    """La cámara ha hecho la foto: se prepara el visor para ir montándola."""
     global foto, estado_foto, t_ultimo_trozo
     if estado_foto != FOTO_ESPERANDO:
         return                                  # No la habíamos pedido (o es repetido)
@@ -657,13 +574,10 @@ def recibir_aviso_foto(tamano, num_trozos):
 
 
 def recibir_trozo(n, datos):
-    """Guarda un trozo de la foto, lo marca en el mosaico y redibuja.
-    Parámetros: n (int, número de trozo), datos (bytes). Resultado: ninguno."""
+    """Guarda un trozo de la foto, lo marca en el mosaico y redibuja."""
     global t_ultimo_trozo, trozo_pedido
 
-    # El satélite ya confirmó la petición (así que no son trozos viejos de
-    # la foto anterior) y llegan trozos sin haber llegado el aviso "foto
-    # hecha" (sin él no se sabe el tamaño): se perdió y se pide otra foto
+    # El satélite ya confirmó la petición (así que no son trozos viejos de la foto anterior) y llegan trozos sin haber llegado el aviso "foto hecha" (sin él no se sabe el tamaño): se perdió y se pide otra foto
     if estado_foto == FOTO_ESPERANDO and '12' not in comandos_pendientes:   # '12' = comando Hacer foto
         registrar_evento(R.ALARMA, "Cámara: se perdió el aviso de foto hecha, se pide otra")
         pedir_foto_nueva()
@@ -689,8 +603,7 @@ def recibir_trozo(n, datos):
 
 
 def pedir_trozo_perdido(n):
-    """Pide al satélite que vuelva a enviar un trozo y lo marca en naranja.
-    Parámetros: n (int). Resultado: ninguno."""
+    """Pide al satélite que vuelva a enviar un trozo y lo marca en naranja."""
     global trozo_pedido, t_peticion_trozo
     trozo_pedido = n
     t_peticion_trozo = time.time()
@@ -701,13 +614,9 @@ def pedir_trozo_perdido(n):
 
 def revisar_foto():
     """Vigila la foto en curso: tiempos de espera y trozos perdidos.
-    Un trozo se da por perdido cuando ya han llegado TROZOS_DETRAS trozos
-    posteriores, o cuando el satélite ha terminado de enviar en orden
-    (ha llegado el último o hace ESPERA_HUECOS s que no llega nada).
-    Los perdidos se piden uno a uno, en cuanto se detectan, para que la
-    imagen pueda seguir pintándose sin esperar al final.
-    Se vuelve a llamar a sí misma cada 500 ms.
-    Parámetros: ninguno. Resultado: ninguno."""
+    Un trozo se da por perdido cuando ya han llegado TROZOS_DETRAS trozos posteriores, o cuando el satélite ha terminado de enviar en orden (ha llegado el último o hace ESPERA_HUECOS s que no llega nada).
+    Los perdidos se piden uno a uno, en cuanto se detectan, para que la imagen pueda seguir pintándose sin esperar al final.
+    Se vuelve a llamar a sí misma cada 500 ms."""
     ahora = time.time()
 
     if estado_foto == FOTO_ESPERANDO and ahora - t_inicio_foto > TIMEOUT_AVISO_FOTO:
@@ -730,8 +639,7 @@ def revisar_foto():
 
 
 def pedir_foto_nueva():
-    """Envía la petición de una foto con un id nuevo y deja el visor vacío.
-    Parámetros: ninguno. Resultado: ninguno."""
+    """Envía la petición de una foto con un id nuevo y deja el visor vacío."""
     global id_foto, foto, estado_foto, t_inicio_foto, trozo_pedido
     id_foto = id_foto % 255 + 1                 # 1, 2, ..., 255, 1, ...
     foto = None
@@ -746,8 +654,7 @@ def pedir_foto_nueva():
 
 
 def terminar_foto():
-    """La foto está completa: se guarda en CARPETA_FOTOS y se libera el botón.
-    Parámetros: ninguno. Resultado: ninguno."""
+    """La foto está completa: se guarda en CARPETA_FOTOS y se libera el botón."""
     global estado_foto
     estado_foto = FOTO_LIBRE
     btn_foto.config(state='normal')
@@ -766,8 +673,7 @@ def terminar_foto():
 
 
 def fallo_foto(motivo):
-    """La foto no se ha podido completar: se avisa y se libera el botón.
-    Parámetros: motivo (str). Resultado: ninguno."""
+    """La foto no se ha podido completar: se avisa y se libera el botón."""
     global estado_foto
     estado_foto = FOTO_LIBRE
     btn_foto.config(state='normal')
@@ -777,8 +683,7 @@ def fallo_foto(motivo):
 
 
 def actualizar_texto_foto():
-    """Muestra el progreso de la foto (trozos, porcentaje y tiempo).
-    Parámetros: ninguno. Resultado: ninguno."""
+    """Muestra el progreso de la foto (trozos, porcentaje y tiempo)."""
     if estado_foto != FOTO_RECIBIENDO:
         return
     hechos, total = foto.recibidos(), foto.num_trozos
@@ -791,9 +696,7 @@ def actualizar_texto_foto():
 
 
 def dibujar_foto():
-    """Pinta en el visor la parte de la foto que ya se puede decodificar,
-    ampliada sin suavizar (se ven los píxeles reales).
-    Parámetros: ninguno. Resultado: ninguno."""
+    """Pinta en el visor la parte de la foto que ya se puede decodificar, ampliada sin suavizar (se ven los píxeles reales)."""
     global imagen_visor
     imagen = foto.imagen_parcial() if foto else None
     if imagen is None:
@@ -806,15 +709,14 @@ def dibujar_foto():
 
 
 def limpiar_visor():
-    """Deja el visor en gris y vacía el mosaico.
-    Parámetros: ninguno. Resultado: ninguno."""
+    """Deja el visor en gris y vacía el mosaico."""
     poner_visor_vacio()
     crear_mosaico(0)
 
 
 
 def poner_visor_vacio():
-    """Pinta el visor de un color liso. Parámetros: ninguno. Resultado: ninguno."""
+    """Pinta el visor de un color liso."""
     global imagen_visor
     imagen_visor = ImageTk.PhotoImage(Image.new('RGB', (ANCHO_VISOR, ALTO_VISOR), C['visor']))
     lbl_foto.config(image=imagen_visor)
@@ -822,8 +724,7 @@ def poner_visor_vacio():
 
 
 def crear_mosaico(num_trozos):
-    """Dibuja una casilla gris por trozo (COLUMNAS_MOSAICO por fila).
-    Parámetros: num_trozos (int). Resultado: ninguno."""
+    """Dibuja una casilla gris por trozo (COLUMNAS_MOSAICO por fila)."""
     lienzo_mosaico.delete('all')
     casillas_mosaico.clear()
     ancho = ANCHO_VISOR / COLUMNAS_MOSAICO
@@ -836,19 +737,9 @@ def crear_mosaico(num_trozos):
 
 
 
-
-
-
-
-
-
-
-# ==================================================================
 #  FUNCIONES DE LOS BOTONES
-# ==================================================================
 
-
-# ---------------------- Botón: Parar / Reanudar T/H -----------------------
+#  Botón: Parar / Reanudar T/H 
 
 def boton_th():
     """Para o reanuda el envío de temperatura/humedad."""
@@ -864,7 +755,7 @@ def boton_th():
 
 
 
-# ------------------- Botón: Parar / Reanudar distancia --------------------
+#  Botón: Parar / Reanudar distancia 
 
 def boton_dist():
     """Para o reanuda el envío de distancias."""
@@ -875,7 +766,7 @@ def boton_dist():
 
 
 
-# -------------------- Botón: Parar / Reanudar posición --------------------
+#  Botón: Parar / Reanudar posición 
 
 def boton_pos():
     """Para o reanuda el envío de la posición del satélite."""
@@ -886,7 +777,7 @@ def boton_pos():
 
 
 
-# ------------------- Botón: Media en TIERRA / SATÉLITE --------------------
+#  Botón: Media en TIERRA / SATÉLITE 
 
 def boton_media():
     """Cambia dónde se calcula la media (tierra o satélite)."""
@@ -897,7 +788,7 @@ def boton_media():
 
 
 
-# --------------------------- Botón: Modo rastreo --------------------------
+#  Botón: Modo rastreo 
 
 def boton_rastreo():
     """Vuelve al modo rastreo (barrido automático)."""
@@ -905,7 +796,7 @@ def boton_rastreo():
 
 
 
-# ------------------------ Botón: Aplicar periodo T/H ----------------------
+#  Botón: Aplicar periodo T/H 
 
 def boton_periodo_th():
     """Envía el nuevo periodo de temperatura/humedad (en segundos)."""
@@ -923,7 +814,7 @@ def boton_periodo_th():
 
 
 
-# --------------------- Botón: Aplicar periodo distancia -------------------
+#  Botón: Aplicar periodo distancia 
 
 def boton_periodo_dist():
     """Envía el nuevo periodo de medida de distancia (en segundos)."""
@@ -939,7 +830,7 @@ def boton_periodo_dist():
 
 
 
-# --------------------- Botón: Aplicar periodo posición --------------------
+#  Botón: Aplicar periodo posición 
 
 def boton_periodo_pos():
     """Envía el nuevo periodo de envío de la posición (en segundos)."""
@@ -955,7 +846,7 @@ def boton_periodo_pos():
 
 
 
-# --------------------------- Botón: Fijar ángulo --------------------------
+#  Botón: Fijar ángulo 
 
 def boton_angulo():
     """Orienta el radar al ángulo escrito (0-359)."""
@@ -971,7 +862,7 @@ def boton_angulo():
 
 
 
-# -------------------------- Botón: Aplicar umbral -------------------------
+#  Botón: Aplicar umbral 
 
 def boton_umbral():
     """Cambia el umbral de la alarma de temperatura (no se envía al satélite)."""
@@ -986,7 +877,7 @@ def boton_umbral():
 
 
 
-# ------------------- Botón: Probar checksum (corromper) -------------------
+#  Botón: Probar checksum (corromper) 
 
 def boton_corromper():
     """Activa en el satélite la prueba de checksum: altera 1 de cada N
@@ -1003,7 +894,7 @@ def boton_corromper():
 
 
 
-# ---------------------------- Botón: Pedir foto ----------------------------
+#  Botón: Pedir foto 
 
 def boton_foto():
     """Pide una foto a la cámara del satélite (solo si no hay otra en curso)."""
@@ -1012,7 +903,7 @@ def boton_foto():
 
 
 
-# ----------------------- Botón: Añadir observación ------------------------
+#  Botón: Añadir observación 
 
 def boton_observacion():
     """Guarda en el registro la observación escrita por el usuario."""
@@ -1026,7 +917,7 @@ def boton_observacion():
 
 
 
-# ----------------------- Botones: vistas de la órbita ---------------------
+#  Botones: vistas de la órbita 
 
 def vista_orbita(elev, azim):
     """Coloca la cámara de la gráfica 3D.
@@ -1045,7 +936,7 @@ def boton_borrar_orbita():
 
 
 
-# ------------------------------ Menú lateral -------------------------------
+#  Menú lateral 
 
 def mostrar_vista(nombre):
     """Enseña una vista (gráfica, datos y botones) y oculta las demás.
@@ -1064,7 +955,7 @@ def mostrar_vista(nombre):
 
 
 
-# --------------------------------- Registro --------------------------------
+#  Registro 
 
 def leer_hora(entrada, segundos):
     """Convierte el texto HH:MM de un filtro en hora (None si está vacío).
@@ -1111,7 +1002,7 @@ def quitar_filtros():
 
 
 
-# ---------------------------- Cerrar ventana ------------------------------
+#  Cerrar ventana 
 
 def cerrar():
     """Cierra el puerto serie y la ventana."""
@@ -1123,13 +1014,7 @@ def cerrar():
 
 
 
-
-
-
-
-# ==================================================================
 #  TEMAS DE COLOR
-# ==================================================================
 
 
 colores_widgets = []      # (widget, {opción de Tkinter: nombre del color})
@@ -1231,16 +1116,7 @@ def pintar_graficas():
 
 
 
-
-
-
-
-
-
-
-# ==================================================================
 #  PIEZAS DE LA INTERFAZ (para que todo tenga el mismo aspecto)
-# ==================================================================
 
 
 FUENTE = ('Segoe UI', 10)
@@ -1351,18 +1227,9 @@ def crear_lienzo(figura, padre):
 
 
 
-
-
-
-
-
-
-# ==================================================================
 #  INTERFAZ
-# ==================================================================
 
-
-# ---------------------------- Puerto y ventana ----------------------------
+#  Puerto y ventana 
 
 try:
     ser = serial.Serial(PUERTO, BAUDIOS, timeout=0.1)
@@ -1386,7 +1253,7 @@ ventana.columnconfigure(1, weight=1)
 
 
 
-# ==================== BARRA SUPERIOR: título y alarmas ====================
+#  BARRA SUPERIOR: título y alarmas 
 
 f_barra = pintar(tk.Frame(ventana), bg='barra')
 f_barra.grid(row=0, column=0, columnspan=2, sticky='ew')
@@ -1418,7 +1285,7 @@ for lbl, nombre in [(lbl_alarma_th, "Sensor T/H"), (lbl_alarma_dist, "Sensor dis
 
 
 
-# ============================== MENÚ LATERAL ==============================
+#  MENÚ LATERAL 
 
 f_menu = pintar(tk.Frame(ventana, width=200), bg='menu')
 f_menu.grid(row=1, column=0, sticky='ns')
@@ -1453,7 +1320,7 @@ crear_boton(f_checksum, "Probar checksum", boton_corromper).pack(fill='x', pady=
 
 
 
-# ================================= VISTAS =================================
+#  VISTAS 
 
 zona_vistas = pintar(tk.Frame(ventana), bg='fondo')
 zona_vistas.grid(row=1, column=1, sticky='nsew', padx=12, pady=10)
@@ -1462,7 +1329,7 @@ zona_vistas.columnconfigure(0, weight=1)
 
 
 
-# ----------------------- Vista: Temperatura y humedad ----------------------
+#  Vista: Temperatura y humedad 
 
 marco_graf, panel = crear_vista('th', "Temperatura y humedad")
 
@@ -1490,7 +1357,7 @@ ent_umbral = crear_ajuste(ctrl, "Umbral temperatura (°C)", "30", "Aplicar", bot
 
 
 
-# ------------------------------- Vista: Radar ------------------------------
+#  Vista: Radar 
 
 marco_graf, panel = crear_vista('radar', "Radar (cm)")
 
@@ -1517,7 +1384,7 @@ ent_angulo = crear_ajuste(ctrl, "Ángulo fijo (0-359)", "90", "Fijar", boton_ang
 
 
 
-# ----------------------------- Vista: Órbita 3D ----------------------------
+#  Vista: Órbita 3D 
 
 marco_graf, panel = crear_vista('orbita', "Órbita en 3D")
 
@@ -1566,7 +1433,7 @@ crear_boton(camara_3d, "Borrar trayectoria", boton_borrar_orbita).pack(fill='x',
 
 
 
-# ------------------------------- Vista: Cámara -----------------------------
+#  Vista: Cámara 
 
 marco_graf, panel = crear_vista('camara', "Cámara del satélite")
 
@@ -1602,7 +1469,7 @@ limpiar_visor()
 
 
 
-# ------------------------------ Vista: Registro ----------------------------
+#  Vista: Registro 
 
 marco_graf, _ = crear_vista('registro', "Registro de eventos", con_panel=False)
 
@@ -1647,7 +1514,7 @@ barra.pack(side='right', fill='y')
 txt_registro.pack(side='left', fill='both', expand=True)
 
 
-# ============= BARRA INFERIOR: observaciones y último comando =============
+#  BARRA INFERIOR: observaciones y último comando 
 
 f_pie = pintar(tk.Frame(ventana), bg='barra')
 f_pie.grid(row=2, column=0, columnspan=2, sticky='ew')
@@ -1671,21 +1538,9 @@ mostrar_vista('th')
 
 
 
-
-
-
-
-
-
-
-# ==================================================================
 #  ARRANQUE
-# ==================================================================
 
 ventana.after(2000, leer_puerto)        # Esperamos a que el Arduino de tierra arranque
 ventana.after(2000, revisar_comandos)
 ventana.after(2000, revisar_foto)
 ventana.mainloop()
-
-
-#          Fin :)))
