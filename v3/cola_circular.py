@@ -2,16 +2,7 @@
 
 
 
-
-
-
-
-
-
-
-# ==================================================================
 #  COLA CIRCULAR
-# ==================================================================
 
 
 class CircularQueue:
@@ -19,7 +10,7 @@ class CircularQueue:
 
 
 
-    # ---------------------------- Creación ----------------------------
+    #  Creación 
 
     def __init__(self, capacidad):
         """Crea la cola vacía.
@@ -34,7 +25,7 @@ class CircularQueue:
 
 
 
-    # ---------------------------- Escritura ---------------------------
+    #  Escritura 
 
     def push(self, valor):
         """Añade un valor; si la cola está llena sustituye al más antiguo.
@@ -52,7 +43,7 @@ class CircularQueue:
 
 
 
-    # ---------------------------- Consulta ----------------------------
+    #  Consulta 
 
     def mean(self):
         """Media de los valores guardados.
