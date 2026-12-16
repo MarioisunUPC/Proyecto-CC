@@ -13,17 +13,7 @@ no se puede colocar hasta que llegue (por eso se pide otra vez).
 """
 
 
-
-
-
-
-
-
-
-
-# ==================================================================
 #  LIBRERÍAS
-# ==================================================================
 
 import io
 
@@ -38,15 +28,7 @@ MIN_BYTES_IMAGEN = 700         # Por debajo aún no ha llegado la cabecera del J
 
 
 
-
-
-
-
-
-
-# ==================================================================
 #  FOTO EN TROZOS
-# ==================================================================
 
 
 class FotoEnTrozos:
@@ -54,7 +36,7 @@ class FotoEnTrozos:
 
 
 
-    # ---------------------------- Creación ----------------------------
+    #  Creación 
 
     def __init__(self, tamano, num_trozos, tam_trozo):
         """Prepara una foto vacía.
@@ -69,7 +51,7 @@ class FotoEnTrozos:
 
 
 
-    # ---------------------------- Escritura ---------------------------
+    #  Escritura 
 
     def anadir(self, n, datos):
         """Guarda un trozo en su sitio.
@@ -88,7 +70,7 @@ class FotoEnTrozos:
 
 
 
-    # ---------------------------- Consulta ----------------------------
+    #  Consulta 
 
     def bytes_del_trozo(self, n):
         """Bytes que debe tener el trozo n (el último puede ser más corto).
@@ -139,7 +121,7 @@ class FotoEnTrozos:
 
 
 
-    # ----------------------------- Imagen -----------------------------
+    #  Imagen 
 
     def imagen_parcial(self):
         """Decodifica lo que ha llegado seguido (lo que falta sale en gris).
