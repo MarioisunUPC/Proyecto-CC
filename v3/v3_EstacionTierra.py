@@ -1,7 +1,5 @@
 """
-==================================================================
  ESTACIÓN DE TIERRA - Versión 3
-==================================================================
  Interfaz gráfica que recibe los datos del satélite (a través del
  Arduino de tierra) y le envía comandos.
 
@@ -18,21 +16,10 @@
  - Registro de eventos (6.4): comandos, alarmas y observaciones se guardan
    en eventos.txt (ver registro.py) y se consultan con filtros por día,
    hora y tipo desde el botón "Ver registro".
-==================================================================
 """
 
 
-
-
-
-
-
-
-
-
-# ==================================================================
 #  LIBRERÍAS
-# ==================================================================
 
 import os
 import time
@@ -52,41 +39,27 @@ from cola_circular import CircularQueue
 
 
 
-
-
-
-
-
-
-
-# ==================================================================
 #  CONFIGURACIÓN
-# ==================================================================
 
 
-# ------------------------------ Puerto serie ------------------------------
+#  Puerto serie 
 
 PUERTO = 'COM7'
 BAUDIOS = 9600
 
-
-
-# ------------------------- Temperatura y humedad --------------------------
+#  Temperatura y humedad 
 
 MAX_PUNTOS = 60          # Puntos que se ven en la gráfica de temperatura
 N_MEDIA = 10             # Temperaturas que se usan para la media
 
-
-
-# --------------------------------- Radar ----------------------------------
+#  Radar 
 
 DIST_MAX = 70            # Radio máximo del radar (cm)
 MEMORIA_RADAR = 5        # Segundos que un punto se queda en el radar
 SALTO_MAX = 0            # Si dos puntos están a más grados, no se unen con línea
 
 
-
-# -------------------------------- Órbita ----------------------------------
+#  Órbita 
 
 R_TIERRA_KM = 6371       # Radio de la Tierra (km) para dibujarla
 LIM_ORBITA_KM = 8000     # Límite inicial de los ejes de la gráfica de órbita
@@ -94,13 +67,13 @@ MAX_PUNTOS_ORBITA = 300  # Posiciones que se guardan en la gráfica
 
 
 
-# ------------------------------- Comandos ---------------------------------
+#  Comandos 
 
 TIMEOUT_CMD = 12         # Segundos sin confirmación -> "SIN CONFIRMAR"
 
 
 
-# -------------------------- Registro de eventos ---------------------------
+#  Registro de eventos 
 
 # Fichero de texto junto a este programa (no se borra al cerrar)
 FICHERO_EVENTOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "eventos.txt")
@@ -108,18 +81,11 @@ FICHERO_EVENTOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "even
 
 
 
-
-
-
-
-
-
-# ==================================================================
 #  VARIABLES GLOBALES
-# ==================================================================
+# 
 
 
-# ------------------------- Temperatura y humedad --------------------------
+#  Temperatura y humedad 
 
 tiempos, temps, hums, medias = [], [], [], []
 cola_temps = CircularQueue(N_MEDIA)
@@ -128,7 +94,7 @@ ultimo_dato_th = time.time()
 
 
 
-# --------------------------------- Radar ----------------------------------
+#  Radar 
 
 radar = np.full(360, np.nan)   # Distancia medida en cada grado (NaN = nada)
 radar_t = np.zeros(360)        # Momento en que se midió cada grado
@@ -136,13 +102,13 @@ angulo = 90                    # Ángulo actual del servo
 
 
 
-# -------------------------------- Órbita ----------------------------------
+#  Órbita 
 
 orb_x, orb_y = [], []          # Posiciones recibidas del satélite (km)
 
 
 
-# ------------------------ Estado de los controles -------------------------
+#  Estado de los controles 
 
 th_activo = True
 dist_activo = True
@@ -154,13 +120,13 @@ medias_altas = 0               # Medias seguidas por encima del umbral
 
 
 
-# ------------------------------- Comandos ---------------------------------
+#  Comandos 
 
 comandos_pendientes = {}       # Código -> [comando, momento de envío]
 
 
 
-# ----------------------- Alarmas y checksum -------------------------------
+#  Alarmas y checksum 
 
 estado_alarmas = {}            # Nombre de alarma -> activa (para registrar solo los cambios)
 num_corruptos = 0              # Mensajes descartados por checksum
@@ -168,15 +134,8 @@ num_corruptos = 0              # Mensajes descartados por checksum
 
 
 
-
-
-
-
-
-
-# ==================================================================
 #  FUNCIONES DE COMUNICACIÓN
-# ==================================================================
+
 
 
 def enviar(comando):
@@ -337,15 +296,7 @@ def procesar_linea(linea):
 
 
 
-
-
-
-
-
-
-# ==================================================================
 #  FUNCIONES DE DATOS
-# ==================================================================
 
 
 def anadir_punto(t, h, media):
@@ -490,15 +441,10 @@ def dibujar():
 
 
 
-
-
-
-# ==================================================================
 #  FUNCIONES DE LOS BOTONES
-# ==================================================================
 
 
-# ---------------------- Botón: Parar / Reanudar T/H -----------------------
+#  Botón: Parar / Reanudar T/H 
 
 def boton_th():
     """Para o reanuda el envío de temperatura/humedad."""
@@ -514,7 +460,7 @@ def boton_th():
 
 
 
-# ------------------- Botón: Parar / Reanudar distancia --------------------
+#  Botón: Parar / Reanudar distancia 
 
 def boton_dist():
     """Para o reanuda el envío de distancias."""
@@ -525,7 +471,7 @@ def boton_dist():
 
 
 
-# -------------------- Botón: Parar / Reanudar posición --------------------
+#  Botón: Parar / Reanudar posición 
 
 def boton_pos():
     """Para o reanuda el envío de la posición del satélite."""
@@ -536,7 +482,7 @@ def boton_pos():
 
 
 
-# ------------------- Botón: Media en TIERRA / SATÉLITE --------------------
+#  Botón: Media en TIERRA / SATÉLITE 
 
 def boton_media():
     """Cambia dónde se calcula la media (tierra o satélite)."""
@@ -547,7 +493,7 @@ def boton_media():
 
 
 
-# --------------------------- Botón: Modo rastreo --------------------------
+#  Botón: Modo rastreo 
 
 def boton_rastreo():
     """Vuelve al modo rastreo (barrido automático)."""
@@ -555,7 +501,7 @@ def boton_rastreo():
 
 
 
-# ------------------- Botón: Aplicar periodos (T/H y dist) -----------------
+#  Botón: Aplicar periodos (T/H y dist) 
 
 def boton_periodos():
     """Envía los nuevos periodos de T/H y distancia (en segundos)."""
@@ -575,7 +521,7 @@ def boton_periodos():
 
 
 
-# --------------------- Botón: Aplicar periodo posición --------------------
+#  Botón: Aplicar periodo posición 
 
 def boton_periodo_pos():
     """Envía el nuevo periodo de envío de la posición (en segundos)."""
@@ -591,7 +537,7 @@ def boton_periodo_pos():
 
 
 
-# --------------------------- Botón: Fijar ángulo --------------------------
+#  Botón: Fijar ángulo 
 
 def boton_angulo():
     """Orienta el radar al ángulo escrito (0-359)."""
@@ -607,7 +553,7 @@ def boton_angulo():
 
 
 
-# -------------------------- Botón: Aplicar umbral -------------------------
+#  Botón: Aplicar umbral 
 
 def boton_umbral():
     """Cambia el umbral de la alarma de temperatura (no se envía al satélite)."""
@@ -622,7 +568,7 @@ def boton_umbral():
 
 
 
-# ------------------- Botón: Probar checksum (corromper) -------------------
+#  Botón: Probar checksum (corromper) 
 
 def boton_corromper():
     """Activa en el satélite la prueba de checksum: altera 1 de cada N
@@ -639,7 +585,7 @@ def boton_corromper():
 
 
 
-# ----------------------- Botón: Añadir observación ------------------------
+#  Botón: Añadir observación 
 
 def boton_observacion():
     """Guarda en el registro la observación escrita por el usuario."""
@@ -653,7 +599,7 @@ def boton_observacion():
 
 
 
-# -------------------------- Botón: Ver registro ---------------------------
+#  Botón: Ver registro 
 
 def boton_ver_registro():
     """Abre una ventana para consultar los eventos guardados, filtrando
@@ -746,7 +692,7 @@ def boton_ver_registro():
 
 
 
-# ---------------------------- Cerrar ventana ------------------------------
+#  Cerrar ventana 
 
 def cerrar():
     """Cierra el puerto serie y la ventana."""
@@ -754,20 +700,11 @@ def cerrar():
     ventana.destroy()
 
 
-
-
-
-
-
-
-
-
-# ==================================================================
 #  INTERFAZ
-# ==================================================================
+# 
 
 
-# ---------------------------- Puerto y ventana ----------------------------
+#  Puerto y ventana 
 
 try:
     ser = serial.Serial(PUERTO, BAUDIOS, timeout=0.1)
@@ -782,9 +719,7 @@ ventana.protocol("WM_DELETE_WINDOW", cerrar)
 
 
 
-
-
-# ================= GRÁFICA 1: Temperatura, humedad y media ================
+#  GRÁFICA 1: Temperatura, humedad y media 
 
 fig_t = Figure(figsize=(5, 3.5))
 ax_t = fig_t.add_subplot(111)
@@ -800,9 +735,7 @@ canvas_t.get_tk_widget().grid(row=0, column=0)
 
 
 
-
-
-# ============================ GRÁFICA 2: Radar ============================
+#  GRÁFICA 2: Radar 
 
 fig_r = Figure(figsize=(4, 3.5))
 ax_r = fig_r.add_subplot(111, projection='polar')
@@ -817,10 +750,7 @@ canvas_r.get_tk_widget().grid(row=0, column=1)
 
 
 
-
-
-
-# ======================== GRÁFICA 3: Órbita (6.2) =========================
+#  GRÁFICA 3: Órbita (6.2) 
 
 fig_o = Figure(figsize=(3.8, 3.5))
 ax_o = fig_o.add_subplot(111)
@@ -844,7 +774,7 @@ canvas_o.get_tk_widget().grid(row=0, column=2)
 
 
 
-# ============================ DATOS ACTUALES ==============================
+#  DATOS ACTUALES 
 
 f_datos = tk.LabelFrame(ventana, text="Datos")
 f_datos.grid(row=1, column=0, columnspan=3, sticky='ew', padx=5)
@@ -861,10 +791,7 @@ for i, lbl in enumerate([lbl_temp, lbl_hum, lbl_dist, lbl_angulo, lbl_modo, lbl_
 
 
 
-
-
-
-# =============================== ALARMAS ==================================
+#  ALARMAS 
 
 f_alarmas = tk.LabelFrame(ventana, text="Alarmas")
 f_alarmas.grid(row=2, column=0, columnspan=3, sticky='ew', padx=5)
@@ -896,7 +823,7 @@ lbl_corruptos.grid(row=0, column=5, padx=5, pady=3)
 
 
 
-# =============================== CONTROLES ================================
+#  CONTROLES 
 
 f_ctrl = tk.LabelFrame(ventana, text="Controles")
 f_ctrl.grid(row=3, column=0, columnspan=3, sticky='ew', padx=5, pady=5)
@@ -984,9 +911,7 @@ btn_corromper.grid(row=3, column=5, padx=5)
 
 
 
-
-
-# ========================== REGISTRO DE EVENTOS ===========================
+#  REGISTRO DE EVENTOS 
 
 f_registro = tk.LabelFrame(ventana, text="Registro de eventos")
 f_registro.grid(row=4, column=0, columnspan=3, sticky='ew', padx=5, pady=5)
@@ -1014,19 +939,7 @@ lbl_ultima_obs.grid(row=0, column=4, padx=5)
 
 
 
-
-
-
-
-
-
-# ==================================================================
 #  ARRANQUE
-# ==================================================================
-
 ventana.after(2000, leer_puerto)        # Esperamos a que el Arduino de tierra arranque
 ventana.after(2000, revisar_comandos)
 ventana.mainloop()
-
-
-#          Fin :)))
