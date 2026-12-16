@@ -65,17 +65,7 @@ no cambia el resultado, lo que permite repetirlos por si se pierde alguno.
 """
 
 
-
-
-
-
-
-
-
-
-# ==================================================================
 #  LIBRERÍAS
-# ==================================================================
 
 import base64
 
@@ -84,16 +74,9 @@ import base64
 
 
 
-
-
-
-
-# ==================================================================
 #  CÓDIGOS Y CONSTANTES
-# ==================================================================
 
-
-# ---------------- Códigos de las tramas Satélite -> Tierra ----------------
+#  Códigos de las tramas Satélite -> Tierra 
 
 SILENCIO = '0'
 TH = '1'
@@ -112,20 +95,20 @@ FOTO_ERROR = '13'
 
 
 
-# ---------------------- Valores especiales de distancia --------------------
+#  Valores especiales de distancia 
 
 SIN_ECO = -1
 DIST_PARADA = -2
 
 
 
-# ------------------------------ Modos del radar ----------------------------
+#  Modos del radar 
 
 MODO_RASTREO, MODO_MANUAL, MODO_FIJO = 0, 1, 2
 
 
 
-# --------------------------------- Cámara ----------------------------------
+#  Cámara 
 
 TAM_TROZO = 45                 # Bytes de foto por trozo (igual que camara_v4.0.ino)
 
@@ -142,26 +125,17 @@ ERRORES_FOTO = {
 
 
 
-
-
-
-# ==================================================================
 #  COMANDOS  Tierra -> Satélite
-# ==================================================================
 
 
 def cmd_periodo_th(periodo_ms):
-    """Genera el comando para cambiar el periodo de T/H.
-    Parámetros: periodo_ms (int) en milisegundos. Resultado: str."""
+    """Genera el comando para cambiar el periodo de T/H."""
     return f"1:{int(periodo_ms)}"
 
 
-
 def cmd_joystick(direccion):
-    """Genera el comando de movimiento manual (-1, 0, 1).
-    Parámetros: direccion (int). Resultado: str."""
+    """Genera el comando de movimiento manual (-1, 0, 1)."""
     return f"2:{int(direccion)}"
-
 
 
 def cmd_modo_auto():
@@ -170,82 +144,59 @@ def cmd_modo_auto():
     return "3:"
 
 
-
 def cmd_toggle_th(activo):
-    """Genera el comando para parar o reanudar el envío de T/H.
-    Parámetros: activo (bool). Resultado: str."""
+    """Genera el comando para parar o reanudar el envío de T/H."""
     return f"4:{1 if activo else 0}"
 
 
-
 def cmd_toggle_dist(activo):
-    """Genera el comando para parar o reanudar el envío de distancia.
-    Parámetros: activo (bool). Resultado: str."""
+    """Genera el comando para parar o reanudar el envío de distancia."""
     return f"5:{1 if activo else 0}"
 
 
-
 def cmd_periodo_dist(periodo_ms):
-    """Genera el comando para cambiar el periodo de distancia.
-    Parámetros: periodo_ms (int) en milisegundos. Resultado: str."""
+    """Genera el comando para cambiar el periodo de distancia."""
     return f"6:{int(periodo_ms)}"
 
 
-
 def cmd_angulo_fijo(angulo):
-    """Genera el comando para orientar el radar a un ángulo fijo (0-359).
-    Parámetros: angulo (int/float, se normaliza a 0-359). Resultado: str."""
+    """Genera el comando para orientar el radar a un ángulo fijo (0-359)."""
     return f"7:{int(round(angulo)) % 360}"
 
 
-
 def cmd_origen_media(en_satelite):
-    """Genera el comando para elegir dónde se calcula la media de temperatura.
-    Parámetros: en_satelite (bool). Resultado: str."""
+    """Genera el comando para elegir dónde se calcula la media de temperatura."""
     return f"8:{1 if en_satelite else 0}"
 
 
-
 def cmd_toggle_pos(activo):
-    """Genera el comando para parar o reanudar el envío de la posición.
-    Parámetros: activo (bool). Resultado: str."""
+    """Genera el comando para parar o reanudar el envío de la posición."""
     return f"9:{1 if activo else 0}"
 
 
-
 def cmd_periodo_pos(periodo_ms):
-    """Genera el comando para cambiar el periodo de envío de la posición.
-    Parámetros: periodo_ms (int) en milisegundos. Resultado: str."""
+    """Genera el comando para cambiar el periodo de envío de la posición."""
     return f"10:{int(periodo_ms)}"
-
 
 
 def cmd_corromper(cada):
     """Genera el comando de prueba del checksum: el satélite altera 1 de cada
-    'cada' líneas después de calcular su checksum (0 = desactivado).
-    Parámetros: cada (int >= 0). Resultado: str."""
+    'cada' líneas después de calcular su checksum (0 = desactivado)."""
     return f"11:{int(cada)}"
 
 
-
 def cmd_pedir_foto(id_foto):
-    """Genera el comando para hacer una foto.
-    Parámetros: id_foto (int 1-255; cada foto nueva lleva un id distinto).
-    Resultado: str."""
+    """Genera el comando para hacer una foto."""
     return f"12:{int(id_foto)}"
 
 
-
 def cmd_reenviar_trozo(n):
-    """Genera el comando para que el satélite vuelva a enviar un trozo.
-    Parámetros: n (int, número de trozo). Resultado: str."""
+    """Genera el comando para que el satélite vuelva a enviar un trozo."""
     return f"13:{int(n)}"
 
 
-
 def describir_comando(comando):
-    """Descripción legible de un comando, para el registro de eventos.
-    Parámetros: comando (str, p. ej. "4:0"). Resultado: str."""
+    """Descripción legible de un comando, para el registro de eventos."""
     codigo, valor = valor_comando(comando)
     if codigo == '1':
         return f"Cambiar periodo de T/H a {valor / 1000:g} s"
@@ -281,43 +232,28 @@ def describir_comando(comando):
 
 def valor_comando(comando):
     """Separa un comando en código y valor numérico (0 si no lleva valor),
-    para compararlo con la confirmación del satélite.
-    Parámetros: comando (str, p. ej. "6:200"). Resultado: tupla (codigo_str, int)."""
+    para compararlo con la confirmación del satélite."""
     codigo, _, valor = comando.partition(':')
     return codigo, int(valor) if valor else 0
 
 
 
-
-
-
-
-
-
-
-# ==================================================================
 #  CHECKSUM (punto 6.1) - mismo cálculo que en los Arduinos
-# ==================================================================
-
 
 def calcular_checksum(texto):
-    """Suma de todos los bytes del texto truncada a un byte.
-    Parámetros: texto (str). Resultado: int 0-255."""
+    """Suma de todos los bytes del texto truncada a un byte."""
     return sum(texto.encode('latin-1')) % 256
 
 
 
 def anadir_checksum(mensaje):
-    """Añade "*HH" (checksum en hexadecimal) al final de un mensaje.
-    Parámetros: mensaje (str). Resultado: str."""
+    """Añade "*HH" (checksum en hexadecimal) al final de un mensaje."""
     return f"{mensaje}*{calcular_checksum(mensaje):02X}"
 
 
 
 def verificar_checksum(linea):
-    """Comprueba el checksum de una línea y lo separa del mensaje.
-    Parámetros: linea (str, p. ej. "1:23.4:45.0*33").
-    Resultado: tupla (correcto: bool, mensaje: str sin el "*HH")."""
+    """Comprueba el checksum de una línea y lo separa del mensaje."""
     mensaje, ast, cs = linea.rpartition('*')
     if not ast or len(cs) != 2:
         return False, linea
@@ -331,41 +267,24 @@ def verificar_checksum(linea):
 
 
 
-
-
-
-
-
-# ==================================================================
 #  TRAMAS  Satélite -> Tierra
-# ==================================================================
 
 
 def parsear_trama(linea):
-    """Trocea una línea recibida por el puerto serie.
-    Parámetros: linea (str).
-    Resultado: tupla (codigo_str, lista_campos_str). ("", []) si está vacía."""
+    """Trocea una línea recibida por el puerto serie."""
     partes = linea.strip().split(':')
     if not partes or not partes[0]:
         return "", []
     return partes[0], partes[1:]
 
 
-
 def parsear_th(campos):
-    """Interpreta los campos de una trama 1:<temp>:<hum>.
-    Parámetros: campos (lista de str).
-    Resultado: tupla (temperatura, humedad) en float.
-    Lanza ValueError/IndexError si la trama está mal formada."""
+    """Interpreta los campos de una trama 1:<temp>:<hum>."""
     return float(campos[0]), float(campos[1])
 
 
-
 def parsear_distancia(campos):
-    """Interpreta los campos de una trama 2:<distF>:<distT>:<ang>:<modo>.
-    Parámetros: campos (lista de str).
-    Resultado: tupla (dist_frontal, dist_trasera, angulo_servo, modo).
-    Lanza ValueError/IndexError si la trama está mal formada."""
+    """Interpreta los campos de una trama 2:<distF>:<distT>:<ang>:<modo>."""
     if len(campos) != 4:
         raise ValueError("La trama de distancia debe tener 4 campos")
     modo = int(campos[3])
@@ -374,41 +293,27 @@ def parsear_distancia(campos):
     return float(campos[0]), float(campos[1]), float(campos[2]), modo
 
 
-
 def angulo_trasero(angulo_servo):
-    """Dirección a la que apunta el sensor trasero.
-    Parámetros: angulo_servo (grados 0-180). Resultado: grados 0-359."""
+    """Dirección a la que apunta el sensor trasero."""
     return (angulo_servo + 180) % 360
 
 
-
 def parsear_posicion(campos):
-    """Interpreta los campos de una trama 7:<x>:<y>:<z>.
-    Parámetros: campos (lista de str).
-    Resultado: tupla (x, y, z) en metros (float).
-    Lanza ValueError/IndexError si la trama está mal formada."""
+    """Interpreta los campos de una trama 7:<x>:<y>:<z>."""
     if len(campos) != 3:
         raise ValueError("La trama de posición debe tener 3 campos")
     return float(campos[0]), float(campos[1]), float(campos[2])
 
 
-
 def parsear_ack(campos):
-    """Interpreta los campos de una trama 8:<cod>:<valor>.
-    Parámetros: campos (lista de str).
-    Resultado: tupla (codigo_str, valor_int).
-    Lanza ValueError/IndexError si la trama está mal formada."""
+    """Interpreta los campos de una trama 8:<cod>:<valor>."""
     if len(campos) != 2:
         raise ValueError("La confirmación debe tener 2 campos")
     return str(int(campos[0])), int(campos[1])
 
 
-
 def parsear_foto_info(campos):
-    """Interpreta los campos de una trama 11:<bytes>:<trozos>.
-    Parámetros: campos (lista de str).
-    Resultado: tupla (tamano_bytes, num_trozos) en int.
-    Lanza ValueError/IndexError si la trama está mal formada."""
+    """Interpreta los campos de una trama 11:<bytes>:<trozos>."""
     if len(campos) != 2:
         raise ValueError("El aviso de foto debe tener 2 campos")
     tamano, trozos = int(campos[0]), int(campos[1])
@@ -417,22 +322,14 @@ def parsear_foto_info(campos):
     return tamano, trozos
 
 
-
 def parsear_trozo(campos):
-    """Interpreta los campos de una trama 12:<n>:<base64>.
-    Parámetros: campos (lista de str).
-    Resultado: tupla (n, datos) con n int y datos bytes.
-    Lanza ValueError/IndexError si la trama está mal formada
-    (binascii.Error, que lanza b64decode, es un tipo de ValueError)."""
+    """Interpreta los campos de una trama 12:<n>:<base64>."""
     if len(campos) != 2:
         raise ValueError("El trozo de foto debe tener 2 campos")
     return int(campos[0]), base64.b64decode(campos[1], validate=True)
 
 
-
 def parsear_error_foto(campos):
-    """Interpreta los campos de una trama 13:<cod>.
-    Parámetros: campos (lista de str).
-    Resultado: tupla (codigo_int, descripcion_str)."""
+    """Interpreta los campos de una trama 13:<cod>."""
     codigo = int(campos[0])
     return codigo, ERRORES_FOTO.get(codigo, f"error desconocido de la cámara ({codigo})")
