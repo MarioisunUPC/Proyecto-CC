@@ -1,7 +1,4 @@
-/*
- * ==================================================================
- *  ARDUINO DE TIERRA - Versión 3 (enlace inalámbrico LoRa)
- * ==================================================================
+/*  ARDUINO DE TIERRA - Versión 3 (enlace inalámbrico LoRa)
  *
  *  QUÉ HACE
  *    Hace de puente entre el satélite (radio LoRa por SoftwareSerial)
@@ -49,21 +46,11 @@
  *  Tierra -> Satélite:
  *    0:  1:<ms>  2:<dir>  3:  4:<0|1>  5:<0|1>  6:<ms>  7:<ang>  8:<0|1>
  *    9:<0|1>  10:<ms>  11:<n>
- * ==================================================================
  */
 
 
 
-
-
-
-
-
-
-
-// ==================================================================
 //  LIBRERÍAS Y PINES
-// ==================================================================
 
 #include <SoftwareSerial.h>
 
@@ -80,20 +67,10 @@ const int PIN_LED_ALARMA_COM  = 5;   // Fallo de comunicación
 SoftwareSerial mySerial(PIN_RX, PIN_TX);
 
 
-
-
-
-
-
-
-
-
-// ==================================================================
 //  CONFIGURACIÓN
-// ==================================================================
 
 
-// ------------------------- Comunicación ---------------------------
+//  Comunicación 
 
 const long BAUDIOS = 9600;                       // Igual que la UART del LoRa
 const unsigned long TIMEOUT_COM_MS      = 5000;  // Sin nada del satélite -> alarma
@@ -102,8 +79,7 @@ const unsigned long DURACION_LED_MS     = 50;
 
 
 
-// ---------------------- Envío de comandos -------------------------
-
+//  Envío de comandos 
 const unsigned long PERIODO_SILENCIO_MS = 150;   // Cada cuánto se repite "0:"
 const unsigned long PERIODO_REENVIO_MS  = 300;   // Cada cuánto se repite el comando
 const unsigned long TIMEOUT_ACK_MS      = 1500;  // Sin ACK -> se vuelve a pedir silencio
@@ -113,7 +89,7 @@ const byte TAM_CMD = 20;                         // Longitud máxima de un coman
 
 
 
-// --------------------------- Joystick -----------------------------
+//  Joystick 
 
 const int  JOY_ZONA_MUERTA = 150;                // Desviación para empezar a mover
 const int  JOY_ZONA_SALIDA = 100;                // Desviación para volver a reposo
@@ -128,22 +104,17 @@ const unsigned long JOY_REFRESCO_MS = 2500;      // Recordatorio mientras se man
 
 
 
-
-
-
-// ==================================================================
 //  ESTADO (variables globales)
-// ==================================================================
 
 
-// ------------------------- Líneas recibidas -----------------------
+//  Líneas recibidas 
 
 char bufSat[40];  byte idxSat = 0;   // Línea en construcción desde el satélite
 char bufPc[32];   byte idxPc  = 0;   // Línea en construcción desde el PC
 
 
 
-// ------------------------- Alarmas --------------------------------
+//  Alarmas 
 
 unsigned long ultimoMensajeSat = 0;
 bool falloCom = false;
@@ -153,7 +124,7 @@ unsigned long ultimaAlarmaDist = 0;
 
 
 
-// --------------------- Cola de comandos ---------------------------
+//  Cola de comandos 
 
 char colaCmd[MAX_CMD][TAM_CMD];
 byte iniCmd = 0, numCmd = 0;
@@ -166,7 +137,7 @@ unsigned long tUltimoEnvioCmd = 0;   // Último "0:" o comando enviado
 
 
 
-// --------------------------- Joystick -----------------------------
+//  Joystick 
 
 unsigned long ultimoJoy = 0, ultimoRefrescoJoy = 0;
 int dirJoystick = 0;                 // Dirección leída
@@ -175,7 +146,7 @@ int joyCentro   = 512;
 
 
 
-// ---------------------------- LED ---------------------------------
+//  LED 
 
 bool ledRxEncendido = false;
 unsigned long tLedRx = 0;
@@ -183,21 +154,10 @@ unsigned long tLedRx = 0;
 
 
 
-
-
-
-
-
-
-// ==================================================================
 //  UTILIDADES
-// ==================================================================
 
 
-/* Lee caracteres de un canal serie sin bloquear y va formando una línea.
- * Parámetros: canal (puerto), buf (buffer destino), idx (posición actual),
- *   tam (tamaño del buffer).
- * Resultado: true cuando hay una línea completa (no vacía) en buf. */
+/* Lee caracteres de un canal serie sin bloquear y va formando una línea.*/
 bool leerLinea(Stream &canal, char *buf, byte &idx, byte tam) {
   while (canal.available()) {
     char c = canal.read();
@@ -216,8 +176,7 @@ bool leerLinea(Stream &canal, char *buf, byte &idx, byte tam) {
 
 
 
-/* Enciende el LED de recepción (se apaga solo en gestionarLedRx).
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Enciende el LED de recepción (se apaga solo en gestionarLedRx).*/
 void parpadearLedRx() {
   digitalWrite(PIN_LED_RX, HIGH);
   ledRxEncendido = true;
@@ -226,8 +185,7 @@ void parpadearLedRx() {
 
 
 
-/* Apaga el LED de recepción cuando ha pasado DURACION_LED_MS.
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Apaga el LED de recepción cuando ha pasado DURACION_LED_MS.*/
 void gestionarLedRx() {
   if (ledRxEncendido && (millis() - tLedRx >= DURACION_LED_MS)) {
     digitalWrite(PIN_LED_RX, LOW);
@@ -238,21 +196,10 @@ void gestionarLedRx() {
 
 
 
-
-
-
-
-
-
-// ==================================================================
 //  CHECKSUM (punto 6.1)
-// ==================================================================
 
 
-/* Calcula el checksum de un texto: suma de todos sus bytes truncada a
- * un byte (al ser 'byte', la suma se trunca sola: módulo 256).
- * Parámetros: s (texto), n (nº de bytes a sumar).
- * Resultado: checksum (0-255). */
+/* Calcula el checksum de un texto: suma de todos sus bytes truncada a un byte (al ser 'byte', la suma se trunca sola: módulo 256).*/
 byte calcularChecksum(const char *s, int n) {
   byte suma = 0;
   for (int i = 0; i < n; i++) suma += (byte)s[i];
@@ -261,8 +208,7 @@ byte calcularChecksum(const char *s, int n) {
 
 
 
-/* Valor de una cifra hexadecimal.
- * Parámetros: c (carácter). Resultado: 0-15, o -1 si no es hexadecimal. */
+/* Valor de una cifra hexadecimal.*/
 int valorHex(char c) {
   if (c >= '0' && c <= '9') return c - '0';
   if (c >= 'A' && c <= 'F') return c - 'A' + 10;
@@ -273,9 +219,7 @@ int valorHex(char c) {
 
 
 /* Comprueba el checksum de una línea recibida y, si es correcto, lo
- * quita (deja solo el mensaje).
- * Parámetros: linea (se modifica si es correcta).
- * Resultado: true si el checksum coincide; false si la línea está alterada. */
+ * quita (deja solo el mensaje). */
 bool verificarChecksum(char *linea) {
   char *ast = strrchr(linea, '*');
   if (ast == NULL || strlen(ast) != 3) return false;
@@ -288,8 +232,7 @@ bool verificarChecksum(char *linea) {
 
 
 
-/* Envía una línea al satélite añadiéndole "*HH" (checksum en hexadecimal).
- * Parámetros: linea (mensaje sin checksum). Resultado: ninguno. */
+/* Envía una línea al satélite añadiéndole "*HH" (checksum en hexadecimal).*/
 void enviarConChecksum(const char *linea) {
   char buf[TAM_CMD + 4];
   strncpy(buf, linea, TAM_CMD - 1);
@@ -301,23 +244,11 @@ void enviarConChecksum(const char *linea) {
 
 
 
-
-
-
-
-
-
-
-// ==================================================================
 //  VALIDACIÓN DE TRAMAS DEL SATÉLITE
-// ==================================================================
 
 
 /* Comprueba que una trama del satélite tiene el formato del protocolo.
- * Sirve para descartar líneas corrompidas en el enlace (la radio o
- * SoftwareSerial pueden perder o alterar bytes).
- * Parámetros: l (línea sin '\n').
- * Resultado: true si la trama es válida. */
+ * Sirve para descartar líneas corrompidas en el enlace (la radio o SoftwareSerial pueden perder o alterar bytes). */
 bool lineaValida(const char *l) {
   int separadores;            // Nº de ':' que debe tener la trama
   bool sinDatos = false;      // Tramas de solo código ("0:", "3:", "4:", "5:")
@@ -353,25 +284,13 @@ bool lineaValida(const char *l) {
 
 
 
-
-
-
-
-
-
-
-// ==================================================================
 //  TRAMAS DEL SATÉLITE
-// ==================================================================
 
 
 void quitarComando();   // Definida más abajo (en COLA DE COMANDOS)
 
 
-/* Procesa una trama del satélite: la reenvía al PC, reinicia el control
- * de comunicación, actualiza los LEDs y avanza el envío de comandos
- * cuando llegan "0:" (silencio) u "8:" (confirmación).
- * Parámetros: linea (trama recibida). Resultado: ninguno. */
+/* Procesa una trama del satélite: la reenvía al PC, reinicia el control de comunicación, actualiza los LEDs y avanza el envío de comandos cuando llegan "0:" (silencio) u "8:" (confirmación).*/
 void procesarLineaSatelite(char *linea) {
 
   // ---- Checksum: si no coincide, el mensaje se ha alterado por el camino ----
@@ -443,20 +362,10 @@ void procesarLineaSatelite(char *linea) {
 
 
 
-
-
-
-
-
-
-// ==================================================================
 //  COLA DE COMANDOS
-// ==================================================================
 
 
-/* Añade un comando a la cola. Si ya hay uno del mismo código esperando
- * (que no sea el que se está enviando ahora), se sustituye por el nuevo.
- * Parámetros: cmd (texto del comando, p. ej. "6:200"). Resultado: ninguno. */
+/* Añade un comando a la cola. Si ya hay uno del mismo código esperando (que no sea el que se está enviando ahora), se sustituye por el nuevo. */
 void encolarComando(const char *cmd) {
   int cod = atoi(cmd);
 
@@ -479,8 +388,7 @@ void encolarComando(const char *cmd) {
 
 
 
-/* Quita de la cola el comando que se estaba enviando.
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Quita de la cola el comando que se estaba enviando.*/
 void quitarComando() {
   if (numCmd == 0) return;
   iniCmd = (iniCmd + 1) % MAX_CMD;
@@ -489,22 +397,11 @@ void quitarComando() {
 
 
 
-
-
-
-
-
-
-
-// ==================================================================
 //  ENVÍO DE COMANDOS CON SILENCIO
-// ==================================================================
 
 
 /* Máquina de estados que envía el primer comando de la cola:
- *   LIBRE -> PIDIENDO_SILENCIO ("0:" repetido) -> ENVIANDO (comando
- *   repetido) -> LIBRE al llegar la confirmación (ver procesarLineaSatelite).
- * Parámetros: ninguno. Resultado: ninguno. */
+ * LIBRE -> PIDIENDO_SILENCIO ("0:" repetido) -> ENVIANDO (comando repetido) -> LIBRE al llegar la confirmación (ver procesarLineaSatelite).*/
 void tareaComandos() {
 
   // ---- LIBRE: si hay algo en la cola se empieza a pedir silencio ----
@@ -549,17 +446,7 @@ void tareaComandos() {
 
 
 
-
-
-
-
-
-
-
-// ==================================================================
 //  JOYSTICK
-// ==================================================================
-
 
 /* Calcula la posición de reposo del joystick (media de 32 lecturas).
  * Parámetros: ninguno. Resultado: ninguno (actualiza joyCentro). */
@@ -574,8 +461,7 @@ void calibrarJoystick() {
 
 
 
-/* Lee el eje X del joystick con histéresis.
- * Parámetros: ninguno. Resultado: -1 (izquierda), 0 (reposo) o 1 (derecha). */
+/* Lee el eje X del joystick con histéresis. */
 int leerDireccionJoystick() {
   long suma = 0;
   for (byte i = 0; i < 4; i++) suma += analogRead(PIN_JOY_X);
@@ -594,9 +480,7 @@ int leerDireccionJoystick() {
 
 
 
-/* Pone 2:<dir> en la cola de comandos cuando cambia la dirección del
- * joystick, y lo recuerda cada JOY_REFRESCO_MS mientras se mantiene.
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Pone 2:<dir> en la cola de comandos cuando cambia la dirección del joystick, y lo recuerda cada JOY_REFRESCO_MS mientras se mantiene.*/
 void tareaJoystick() {
   if (millis() - ultimoJoy < JOY_PERIODO_MS) return;
   ultimoJoy = millis();
@@ -616,21 +500,10 @@ void tareaJoystick() {
 
 
 
-
-
-
-
-
-
-
-// ==================================================================
 //  ALARMAS
-// ==================================================================
 
 
-/* Activa la alarma de comunicación si el satélite lleva TIMEOUT_COM_MS
- * sin enviar nada (el latido llega cada 2 s).
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Activa la alarma de comunicación si el satélite lleva TIMEOUT_COM_MS sin enviar nada (el latido llega cada 2 s). */
 void tareaTimeoutCom() {
   if (!falloCom && (millis() - ultimoMensajeSat > TIMEOUT_COM_MS)) {
     falloCom = true;
@@ -640,10 +513,7 @@ void tareaTimeoutCom() {
 }
 
 
-
-/* Apaga la alarma de distancia si el satélite ha dejado de enviar "5:"
- * (se repite con cada latido mientras dura el fallo).
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Apaga la alarma de distancia si el satélite ha dejado de enviar "5:" (se repite con cada latido mientras dura el fallo).*/
 void tareaAlarmaDist() {
   if (alarmaDist && (millis() - ultimaAlarmaDist > TIMEOUT_ALARMA_MS)) {
     alarmaDist = false;
@@ -652,18 +522,7 @@ void tareaAlarmaDist() {
 }
 
 
-
-
-
-
-
-
-
-
-// ==================================================================
 //  SETUP Y LOOP
-// ==================================================================
-
 
 void setup() {
   pinMode(PIN_LED_RX, OUTPUT);
