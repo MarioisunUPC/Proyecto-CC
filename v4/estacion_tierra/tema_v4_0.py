@@ -8,7 +8,7 @@ con el desplegable de arriba. Cada color es un código "#RRGGBB".
 TEMAS = {
 
 
-    # ==================== A · Espacio profundo ====================
+    #  A · Espacio profundo 
     "A · Espacio profundo": {
         # ---- Ventana ----
         'fondo':          '#0B1020',
@@ -54,7 +54,7 @@ TEMAS = {
     },
 
 
-    # ==================== B · Control de misión ====================
+    #  B · Control de misión 
     "B · Control de misión": {
         # ---- Ventana ----
         'fondo':          '#101312',
@@ -100,7 +100,7 @@ TEMAS = {
     },
 
 
-    # ==================== D · Marte ====================
+    #  D · Marte 
     "D · Marte": {
         # ---- Ventana ----
         'fondo':          '#1C1210',
