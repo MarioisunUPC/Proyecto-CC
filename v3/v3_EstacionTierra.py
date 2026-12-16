@@ -82,7 +82,7 @@ FICHERO_EVENTOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "even
 
 
 #  VARIABLES GLOBALES
-# 
+ 
 
 
 #  Temperatura y humedad 
@@ -135,8 +135,6 @@ num_corruptos = 0              # Mensajes descartados por checksum
 
 
 #  FUNCIONES DE COMUNICACIÓN
-
-
 
 def enviar(comando):
     """Envía un comando al Arduino de tierra y lo deja pendiente de
@@ -298,7 +296,6 @@ def procesar_linea(linea):
 
 #  FUNCIONES DE DATOS
 
-
 def anadir_punto(t, h, media):
     """Añade un punto a la gráfica de temperatura (máximo MAX_PUNTOS).
     Parámetros: t, h, media (float). Resultado: ninguno."""
@@ -320,14 +317,12 @@ def anadir_hueco():
         lbl_hum.config(text="Humedad: --")
 
 
-
 def guardar_distancia(d, direccion):
     """Guarda una distancia en el radar (si no hay eco, borra el punto).
     Parámetros: d (cm), direccion (grados). Resultado: ninguno."""
     i = int(round(direccion)) % 360
     radar[i] = d if d >= 0 else np.nan
     radar_t[i] = time.time()
-
 
 
 def guardar_posicion(x, y, z):
@@ -353,7 +348,6 @@ def guardar_posicion(x, y, z):
     canvas_o.draw_idle()
 
 
-
 def comprobar_umbral(media):
     """Activa la alarma si hay 3 medias seguidas por encima del umbral.
     Parámetros: media (float). Resultado: ninguno."""
@@ -363,7 +357,6 @@ def comprobar_umbral(media):
     else:
         medias_altas = 0
     poner_alarma(lbl_alarma_temp, medias_altas >= 3, "Temperatura alta")
-
 
 
 def poner_alarma(etiqueta, activa, nombre):
@@ -380,7 +373,6 @@ def poner_alarma(etiqueta, activa, nombre):
         registrar_evento(R.ALARMA, f"{nombre}: " + ("FALLO" if activa else "recuperado"))
 
 
-
 def mensaje_corrupto():
     """Cuenta un mensaje descartado por checksum, lo muestra en naranja
     durante 2 s y lo apunta en el registro.
@@ -392,7 +384,6 @@ def mensaje_corrupto():
     registrar_evento(R.ALARMA, "Mensaje corrupto descartado (checksum incorrecto)")
 
 
-
 def registrar_evento(tipo, descripcion):
     """Guarda un evento en el fichero de registro sin parar la interfaz
     si el fichero no se puede escribir.
@@ -401,7 +392,6 @@ def registrar_evento(tipo, descripcion):
         R.registrar(FICHERO_EVENTOS, tipo, descripcion)
     except OSError as e:
         print("No se ha podido escribir el registro:", e)
-
 
 
 def dibujar():
@@ -439,10 +429,7 @@ def dibujar():
 
 
 
-
-
 #  FUNCIONES DE LOS BOTONES
-
 
 #  Botón: Parar / Reanudar T/H 
 
@@ -459,9 +446,7 @@ def boton_th():
         anadir_hueco()
 
 
-
 #  Botón: Parar / Reanudar distancia 
-
 def boton_dist():
     """Para o reanuda el envío de distancias."""
     global dist_activo
@@ -470,9 +455,7 @@ def boton_dist():
     btn_dist.config(text="Parar distancia" if dist_activo else "Reanudar distancia")
 
 
-
 #  Botón: Parar / Reanudar posición 
-
 def boton_pos():
     """Para o reanuda el envío de la posición del satélite."""
     global pos_activo
@@ -481,9 +464,7 @@ def boton_pos():
     btn_pos.config(text="Parar posición" if pos_activo else "Reanudar posición")
 
 
-
 #  Botón: Media en TIERRA / SATÉLITE 
-
 def boton_media():
     """Cambia dónde se calcula la media (tierra o satélite)."""
     global media_en_satelite
@@ -492,9 +473,7 @@ def boton_media():
     btn_media.config(text="Media en: SATÉLITE" if media_en_satelite else "Media en: TIERRA")
 
 
-
 #  Botón: Modo rastreo 
-
 def boton_rastreo():
     """Vuelve al modo rastreo (barrido automático)."""
     enviar(P.cmd_modo_auto())
@@ -502,7 +481,6 @@ def boton_rastreo():
 
 
 #  Botón: Aplicar periodos (T/H y dist) 
-
 def boton_periodos():
     """Envía los nuevos periodos de T/H y distancia (en segundos)."""
     global periodo_th
@@ -522,7 +500,6 @@ def boton_periodos():
 
 
 #  Botón: Aplicar periodo posición 
-
 def boton_periodo_pos():
     """Envía el nuevo periodo de envío de la posición (en segundos)."""
     try:
@@ -538,7 +515,6 @@ def boton_periodo_pos():
 
 
 #  Botón: Fijar ángulo 
-
 def boton_angulo():
     """Orienta el radar al ángulo escrito (0-359)."""
     try:
@@ -554,7 +530,6 @@ def boton_angulo():
 
 
 #  Botón: Aplicar umbral 
-
 def boton_umbral():
     """Cambia el umbral de la alarma de temperatura (no se envía al satélite)."""
     global umbral, medias_altas
@@ -569,7 +544,6 @@ def boton_umbral():
 
 
 #  Botón: Probar checksum (corromper) 
-
 def boton_corromper():
     """Activa en el satélite la prueba de checksum: altera 1 de cada N
     mensajes después de calcular su checksum (0 = desactivada)."""
@@ -586,7 +560,6 @@ def boton_corromper():
 
 
 #  Botón: Añadir observación 
-
 def boton_observacion():
     """Guarda en el registro la observación escrita por el usuario."""
     texto = ent_observacion.get().strip()
@@ -600,7 +573,6 @@ def boton_observacion():
 
 
 #  Botón: Ver registro 
-
 def boton_ver_registro():
     """Abre una ventana para consultar los eventos guardados, filtrando
     por día, franja horaria y tipo de evento."""
@@ -701,7 +673,6 @@ def cerrar():
 
 
 #  INTERFAZ
-# 
 
 
 #  Puerto y ventana 
@@ -718,7 +689,6 @@ ventana.protocol("WM_DELETE_WINDOW", cerrar)
 
 
 
-
 #  GRÁFICA 1: Temperatura, humedad y media 
 
 fig_t = Figure(figsize=(5, 3.5))
@@ -731,7 +701,6 @@ linea_m, = ax_t.plot([], [], 'k--', label=f"Media últimas {N_MEDIA} (°C)")
 ax_t.legend(loc='upper left')
 canvas_t = FigureCanvasTkAgg(fig_t, master=ventana)
 canvas_t.get_tk_widget().grid(row=0, column=0)
-
 
 
 
@@ -771,9 +740,6 @@ canvas_o.get_tk_widget().grid(row=0, column=2)
 
 
 
-
-
-
 #  DATOS ACTUALES 
 
 f_datos = tk.LabelFrame(ventana, text="Datos")
@@ -788,7 +754,6 @@ lbl_pos = tk.Label(f_datos, text="Posición: --", width=44)
 
 for i, lbl in enumerate([lbl_temp, lbl_hum, lbl_dist, lbl_angulo, lbl_modo, lbl_pos]):
     lbl.grid(row=0, column=i, padx=5, pady=3)
-
 
 
 #  ALARMAS 
@@ -817,8 +782,6 @@ lbl_cmd.grid(row=0, column=4, padx=5, pady=3)
 # ---- Mensajes descartados por checksum ----
 lbl_corruptos = tk.Label(f_alarmas, text="Mensajes corruptos: 0", width=22, bg='lightgray')
 lbl_corruptos.grid(row=0, column=5, padx=5, pady=3)
-
-
 
 
 
@@ -907,7 +870,6 @@ ent_corromper.grid(row=3, column=4, sticky='w')
 
 btn_corromper = tk.Button(f_ctrl, text="Probar checksum", command=boton_corromper)
 btn_corromper.grid(row=3, column=5, padx=5)
-
 
 
 
