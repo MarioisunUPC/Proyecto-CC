@@ -1,7 +1,4 @@
-/*
- * ==================================================================
- *  CIFRADO AES-128 modo CTR para el enlace LoRa - v4.1
- * ==================================================================
+/* CIFRADO AES-128 modo CTR para el enlace LoRa - v4.1
  *
  *  Este fichero es IDÉNTICO en satelite_v4.1 y en tierra_v4.1 (copia el
  *  mismo en las dos carpetas, junto con claves_v4_1.h). Así los dos
@@ -57,7 +54,6 @@
  *      cripto_descifrar(...)    -> convierte una trama recibida en texto
  *      cripto_aceptar(ctr)      -> da por buena la trama (tras el checksum)
  *      cripto_autotest(Serial)  -> opcional, para comparar con Python
- * ==================================================================
  */
 
 #ifndef CRIPTO_V4_1_H
@@ -73,12 +69,7 @@
 
 
 
-
-
-
-// ==================================================================
 //  CONSTANTES
-// ==================================================================
 
 const uint8_t  CRIPTO_DIR_SAT_A_TIERRA = 1;
 const uint8_t  CRIPTO_DIR_TIERRA_A_SAT = 2;
@@ -93,11 +84,7 @@ const uint32_t CRIPTO_PASO_RESERVA = 4096;   // Tamaño de cada tramo reservado
 
 
 
-
-
-// ==================================================================
 //  ESTADO
-// ==================================================================
 
 static CTR<AES128> cripto_cifrador;          // AES-128 en modo CTR
 static uint8_t  cripto_dirTx = CRIPTO_DIR_SAT_A_TIERRA;
@@ -111,13 +98,10 @@ static uint32_t cripto_ultimoRx = 0;         // Último contador aceptado al rec
 
 
 
-// ==================================================================
 //  BASE64 (sin tabla: ahorra RAM)
-// ==================================================================
 
 
-/* Carácter base64 de un valor de 6 bits.
- * Parámetros: v (0-63). Resultado: char. */
+/* Carácter base64 de un valor de 6 bits. */
 static char cripto_b64Caracter(uint8_t v) {
   if (v < 26) return 'A' + v;
   if (v < 52) return 'a' + (v - 26);
@@ -127,8 +111,7 @@ static char cripto_b64Caracter(uint8_t v) {
 
 
 
-/* Valor (0-63) de un carácter base64.
- * Parámetros: c. Resultado: valor, o -1 si no es un carácter base64. */
+/* Valor (0-63) de un carácter base64.*/
 static int8_t cripto_b64Valor(char c) {
   if (c >= 'A' && c <= 'Z') return c - 'A';
   if (c >= 'a' && c <= 'z') return c - 'a' + 26;
@@ -140,9 +123,7 @@ static int8_t cripto_b64Valor(char c) {
 
 
 
-/* Escribe unos bytes en base64 (de 4 en 4 caracteres, sin guardarlos).
- * Parámetros: salida (por dónde se envía), datos, n (nº de bytes).
- * Resultado: ninguno. */
+/* Escribe unos bytes en base64 (de 4 en 4 caracteres, sin guardarlos). */
 static void cripto_b64Enviar(Print &salida, const uint8_t *datos, int n) {
   char grupo[4];
   for (int i = 0; i < n; i += 3) {
@@ -159,9 +140,7 @@ static void cripto_b64Enviar(Print &salida, const uint8_t *datos, int n) {
 
 
 
-/* Decodifica base64 EN EL MISMO BUFFER (el resultado ocupa menos).
- * Parámetros: s (texto terminado en '\0'; se sobrescribe con los bytes).
- * Resultado: nº de bytes, o -1 si no es base64 válido. */
+/* Decodifica base64 EN EL MISMO BUFFER (el resultado ocupa menos). */
 static int cripto_b64Decodificar(char *s) {
   size_t len = strlen(s);
   if (len == 0 || len % 4 != 0) return -1;
@@ -187,17 +166,10 @@ static int cripto_b64Decodificar(char *s) {
 
 
 
-
-
-
-// ==================================================================
 //  CONTADOR Y AES-CTR
-// ==================================================================
-
 
 /* Prepara el cifrador para una trama: monta el bloque contador
- * (IV fijo + dirección + contador de trama + contador de bloque a 0).
- * Parámetros: dir (1 o 2), contador (32 bits). Resultado: ninguno. */
+ * (IV fijo + dirección + contador de trama + contador de bloque a 0). */
 static void cripto_prepararBloque(uint8_t dir, uint32_t contador) {
   uint8_t bloque[16];
   memcpy_P(bloque, CRIPTO_IV, 16);
@@ -214,10 +186,7 @@ static void cripto_prepararBloque(uint8_t dir, uint32_t contador) {
 
 
 
-/* Pone el contador en la cabecera de la trama y cifra el texto en el sitio.
- * Parámetros: dir, contador, pkt (los CRIPTO_CABECERA primeros bytes están
- *   libres y el texto empieza en pkt + CRIPTO_CABECERA), n (bytes de texto).
- * Resultado: ninguno. Al terminar pkt = contador + texto cifrado. */
+/* Pone el contador en la cabecera de la trama y cifra el texto en el sitio. */
 static void cripto_cifrarTrama(uint8_t dir, uint32_t contador, uint8_t *pkt, int n) {
   pkt[0] = contador >> 24;
   pkt[1] = contador >> 16;
@@ -230,9 +199,7 @@ static void cripto_cifrarTrama(uint8_t dir, uint32_t contador, uint8_t *pkt, int
 
 
 /* Arranca el cifrado: carga la clave y reserva un tramo de contadores
- * en la EEPROM. Llamar una vez en setup().
- * Parámetros: dirTx (CRIPTO_DIR_SAT_A_TIERRA en el satélite,
- *   CRIPTO_DIR_TIERRA_A_SAT en tierra). Resultado: ninguno. */
+ * en la EEPROM. Llamar una vez en setup().*/
 static void cripto_iniciar(uint8_t dirTx) {
   cripto_dirTx = dirTx;
   cripto_dirRx = (dirTx == CRIPTO_DIR_SAT_A_TIERRA) ? CRIPTO_DIR_TIERRA_A_SAT
@@ -253,18 +220,9 @@ static void cripto_iniciar(uint8_t dirTx) {
 
 
 
-
-
-// ==================================================================
 //  ENVIAR Y RECIBIR
-// ==================================================================
 
-
-/* Cifra un texto y lo transmite como una trama (base64 + '\n').
- * Parámetros: salida (el puerto de la radio), pkt (buffer cuyos primeros
- *   CRIPTO_CABECERA bytes quedan libres y con el texto a continuación),
- *   n (bytes de texto).
- * Resultado: true si se ha enviado. */
+/* Cifra un texto y lo transmite como una trama (base64 + '\n'). */
 static bool cripto_enviar(Print &salida, uint8_t *pkt, int n) {
   if (n <= 0 || cripto_contadorTx >= 0xFFFFFFFFUL) return false;   // Contador agotado
 
@@ -282,14 +240,7 @@ static bool cripto_enviar(Print &salida, uint8_t *pkt, int n) {
 
 
 
-/* Descifra una trama recibida EN EL MISMO BUFFER: al terminar, buf contiene
- * el texto (terminado en '\0').
- * Parámetros: buf (la línea recibida, sin '\n'), contador (salida: el de
- *   la trama).
- * Resultado: nº de bytes de texto; CRIPTO_ERR_FORMATO si no es una trama
- *   válida; CRIPTO_REPETIDA si su contador no es nuevo.
- * Después hay que comprobar el checksum del texto y, si es correcto,
- * llamar a cripto_aceptar(contador). */
+/* Descifra una trama recibida EN EL MISMO BUFFER: al terminar, buf contiene el texto (terminado en '\0'). */
 static int cripto_descifrar(char *buf, uint32_t &contador) {
   int m = cripto_b64Decodificar(buf);
   if (m < CRIPTO_CABECERA + 1) return CRIPTO_ERR_FORMATO;
@@ -309,47 +260,7 @@ static int cripto_descifrar(char *buf, uint32_t &contador) {
 
 
 /* Da por buena una trama (su texto ha pasado el checksum): a partir de
- * ahora se rechazan contadores menores o iguales.
- * Parámetros: contador. Resultado: ninguno. */
+ * ahora se rechazan contadores menores o iguales.*/
 static void cripto_aceptar(uint32_t contador) {
   if (contador > cripto_ultimoRx) cripto_ultimoRx = contador;
 }
-
-
-
-
-
-
-// ==================================================================
-//  PRUEBA OPCIONAL (para comprobar que Arduino y Python coinciden)
-// ==================================================================
-
-
-/* Escribe por 'salida' las tramas que cifrarían unos textos fijos con unos
- * contadores fijos, SIN gastar contadores reales. Comparar con:
- *     python cripto_referencia_v4_1.py prueba
- * Se llama una vez desde setup() y se quita cuando ya coincide.
- * Parámetros: salida (p. ej. Serial). Resultado: ninguno. */
-static void cripto_autotest(Print &salida) {
-  static const char TEXTO1[] PROGMEM = "1:23.4:45.0*33\n";
-  static const char TEXTO2[] PROGMEM = "7:90*5A";
-
-  uint8_t pkt[CRIPTO_CABECERA + 16];
-  for (byte caso = 0; caso < 2; caso++) {
-    uint8_t dir = (caso == 0) ? CRIPTO_DIR_SAT_A_TIERRA : CRIPTO_DIR_TIERRA_A_SAT;
-    uint32_t contador = (caso == 0) ? 1UL : 70000UL;
-    const char *texto = (caso == 0) ? TEXTO1 : TEXTO2;
-    int n = (caso == 0) ? (sizeof(TEXTO1) - 1) : (sizeof(TEXTO2) - 1);
-    memcpy_P(pkt + CRIPTO_CABECERA, texto, n);
-    cripto_cifrarTrama(dir, contador, pkt, n);
-    salida.print(F("AUTOTEST dir="));
-    salida.print(dir);
-    salida.print(F(" ctr="));
-    salida.print(contador);
-    salida.print(F(" -> "));
-    cripto_b64Enviar(salida, pkt, CRIPTO_CABECERA + n);
-    salida.println();
-  }
-}
-
-#endif
