@@ -48,9 +48,7 @@ if not os.path.exists(FICHERO_CLAVES):     # En el repo las claves están en la 
 
 
 
-# ==================================================================
 #  CLAVES
-# ==================================================================
 
 def _bytes_del_array(texto, nombre):
     """Saca los 16 bytes de 'const uint8_t <nombre>[16] ... = { 0x.., ... };'.
@@ -73,9 +71,7 @@ def leer_claves(ruta=FICHERO_CLAVES):
 
 
 
-# ==================================================================
 #  CIFRADO
-# ==================================================================
 
 def bloque_contador(iv, direccion, contador):
     """Bloque contador inicial de una trama (16 bytes).
@@ -123,9 +119,7 @@ def descifrar_trama(clave, iv, direccion, trama):
 
 
 
-# ==================================================================
 #  COMANDOS DE LÍNEA
-# ==================================================================
 
 # Los mismos textos y contadores que cripto_autotest() en el Arduino
 CASOS_PRUEBA = [
