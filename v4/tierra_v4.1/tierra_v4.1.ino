@@ -1,7 +1,4 @@
-/*
- * ==================================================================
- *  ARDUINO DE TIERRA - Versión 4.1 (enlace LoRa + fotos de la cámara + cifrado AES-128 CTR)
- * ==================================================================
+/*  ARDUINO DE TIERRA - Versión 4.1 (enlace LoRa + fotos de la cámara + cifrado AES-128 CTR)
  *
  *  QUÉ HACE
  *    Hace de puente entre el satélite (radio LoRa por SoftwareSerial)
