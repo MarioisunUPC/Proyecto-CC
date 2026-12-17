@@ -198,8 +198,7 @@ static void cripto_cifrarTrama(uint8_t dir, uint32_t contador, uint8_t *pkt, int
 
 
 
-/* Arranca el cifrado: carga la clave y reserva un tramo de contadores
- * en la EEPROM. Llamar una vez en setup().*/
+/* Arranca el cifrado: carga la clave y reserva un tramo de contadores en la EEPROM. Llamar una vez en setup().*/
 static void cripto_iniciar(uint8_t dirTx) {
   cripto_dirTx = dirTx;
   cripto_dirRx = (dirTx == CRIPTO_DIR_SAT_A_TIERRA) ? CRIPTO_DIR_TIERRA_A_SAT
