@@ -1,7 +1,5 @@
-/*
- * ==================================================================
- *  PRUEBA DE LA CÁMARA (ESP32-S3) - ¿falla la ida o la vuelta?
- * ==================================================================
+/*  PRUEBA DE LA CÁMARA (ESP32-S3) - ¿falla la ida o la vuelta?
+ * 
  *  Programa TEMPORAL. Después hay que volver a subir camara_v4.0.ino.
  *  Mismas conexiones y ajustes de placa que camara_v4.0.ino.
  *
@@ -9,13 +7,10 @@
  *    "foto hecha" cada 2 s, SIN esperar a que se lo pidan (VUELTA).
  *  - Escribe en el Monitor Serie (115200) todo lo que le llega del
  *    satélite (IDA).
- * ==================================================================
  */
 
 
-// ==================================================================
 //  LIBRERÍAS
-// ==================================================================
 
 #include "esp_camera.h"
 
@@ -24,16 +19,10 @@
 
 
 
-
-
-
-
-// ==================================================================
 //  PINES
-// ==================================================================
 
 
-// ------------------------ Satélite y LEDs -------------------------
+//  Satélite y LEDs 
 
 const int PIN_RX_SAT    = 41;  // RX <- divisor <- pin 1 (TX) del Arduino
 const int PIN_TX_SAT    = 42;  // TX -> pin 0 (RX) del Arduino
@@ -42,7 +31,7 @@ const int PIN_LED_TROZO = 47;  // Parpadea con cada trozo enviado
 
 
 
-// ----------------- Cámara (Freenove ESP32-S3 WROOM) ---------------
+// Cámara (Freenove ESP32-S3 WROOM) 
 // Los mismos que el modelo "ESP32S3_EYE" del ejemplo CameraWebServer
 
 const int CAM_PWDN  = -1;
@@ -67,16 +56,9 @@ const int CAM_PCLK  = 13;
 
 
 
-
-
-
-
-// ==================================================================
 //  CONFIGURACIÓN
-// ==================================================================
 
-
-// ------------------------- Comunicación ---------------------------
+//  Comunicación 
 
 const long BAUDIOS_SAT   = 9600;    // Igual que BAUDIOS_CAMARA en satelite_v4.0.ino
 const long BAUDIOS_DEBUG = 115200;  // Monitor Serie (USB UART), solo para pruebas
@@ -85,7 +67,7 @@ const int  TAM_LINEA     = 24;      // Bytes máximos de una orden del satélite
 
 
 
-// ---------------------------- Foto --------------------------------
+//  Foto 
 
 // Tamaño de la foto: más grande = más bonita pero tarda más en llegar.
 // Con ~75 bytes/s por radio:  QQVGA 160x120 (~2-3 KB) ~ 30-40 s
@@ -96,7 +78,7 @@ const unsigned long FLASH_PREVIO_MS = 150;   // Flash encendido antes de dispara
 
 
 
-// ----------------------------- LED --------------------------------
+//  LED 
 
 const unsigned long DURACION_LED_MS = 40;
 
@@ -108,13 +90,7 @@ const unsigned long PERIODO_AVISO_MS  = 2000;   // Cada cuánto se repite el avi
 
 
 
-
-
-
-
-// ==================================================================
 //  ESTADO (variables globales)
-// ==================================================================
 
 uint8_t *foto = NULL;       // JPEG de la última foto (en PSRAM)
 size_t   tamFoto = 0;       // Bytes de la foto
@@ -133,18 +109,10 @@ unsigned long tLedTrozo = 0;
 
 
 
-
-
-// ==================================================================
 //  UTILIDADES
-// ==================================================================
-
 
 /* Lee caracteres de un canal serie sin bloquear y va formando una línea
- * (igual que en los Arduinos).
- * Parámetros: canal (puerto), buf (buffer destino), idx (posición actual,
- *   se conserva entre llamadas), tam (tamaño del buffer).
- * Resultado: true cuando hay una línea completa (no vacía) en buf. */
+ * (igual que en los Arduinos).*/
 bool leerLinea(Stream &canal, char *buf, byte &idx, byte tam) {
   while (canal.available()) {
     char c = canal.read();
@@ -163,8 +131,7 @@ bool leerLinea(Stream &canal, char *buf, byte &idx, byte tam) {
 
 
 
-/* Enciende el LED de trozo enviado (se apaga solo en gestionarLed).
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Enciende el LED de trozo enviado (se apaga solo en gestionarLed). */
 void parpadearLedTrozo() {
   digitalWrite(PIN_LED_TROZO, HIGH);
   ledTrozo = true;
@@ -173,8 +140,7 @@ void parpadearLedTrozo() {
 
 
 
-/* Apaga el LED de trozo cuando ha pasado DURACION_LED_MS.
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Apaga el LED de trozo cuando ha pasado DURACION_LED_MS.*/
 void gestionarLed() {
   if (ledTrozo && millis() - tLedTrozo >= DURACION_LED_MS) {
     digitalWrite(PIN_LED_TROZO, LOW);
@@ -185,19 +151,10 @@ void gestionarLed() {
 
 
 
-
-
-
-
-
-
-// ==================================================================
 //  CHECKSUM Y BASE64
-// ==================================================================
 
 
-/* Suma de todos los bytes del texto truncada a un byte (como en los Arduinos).
- * Parámetros: s (texto), n (nº de bytes). Resultado: 0-255. */
+/* Suma de todos los bytes del texto truncada a un byte (como en los Arduinos).*/
 byte calcularChecksum(const char *s, int n) {
   byte suma = 0;
   for (int i = 0; i < n; i++) suma += (byte)s[i];
@@ -206,8 +163,7 @@ byte calcularChecksum(const char *s, int n) {
 
 
 
-/* Envía una línea al satélite añadiéndole "*HH" y '\n'.
- * Parámetros: linea (mensaje sin checksum). Resultado: ninguno. */
+/* Envía una línea al satélite añadiéndole "*HH" y '\n'.*/
 void enviarLinea(const char *linea) {
   char cs[6];
   snprintf(cs, sizeof(cs), "*%02X\n", calcularChecksum(linea, strlen(linea)));
@@ -217,11 +173,7 @@ void enviarLinea(const char *linea) {
 
 
 
-/* Convierte bytes a base64: cada 3 bytes (24 bits) se parten en 4
- * grupos de 6 bits, y cada grupo (0-63) se escribe con un carácter de
- * la tabla. Si al final sobran 1 o 2 bytes se rellena con '='.
- * Parámetros: datos, n (nº de bytes), salida (debe caber 4*(n+2)/3 + 1).
- * Resultado: ninguno (salida queda terminada en '\0'). */
+/* Convierte bytes a base64: cada 3 bytes (24 bits) se parten en 4 grupos de 6 bits, y cada grupo (0-63) se escribe con un carácter de la tabla. Si al final sobran 1 o 2 bytes se rellena con '='. */
 void codificarBase64(const uint8_t *datos, int n, char *salida) {
   static const char TABLA[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -242,19 +194,10 @@ void codificarBase64(const uint8_t *datos, int n, char *salida) {
 
 
 
-
-
-
-
-
-
-// ==================================================================
 //  CÁMARA
-// ==================================================================
 
 
-/* Configura y arranca la cámara.
- * Parámetros: ninguno. Resultado: true si la cámara funciona. */
+/* Configura y arranca la cámara. */
 bool iniciarCamara() {
   camera_config_t config = {};
   config.pin_pwdn     = CAM_PWDN;
@@ -299,9 +242,7 @@ bool iniciarCamara() {
 
 
 /* Hace una foto con flash y la copia a la memoria propia (así la
- * cámara queda libre y la foto se puede repartir en trozos con calma).
- * Parámetros: ninguno.
- * Resultado: 0 si va bien, 1 si la cámara falla, 2 si no hay memoria. */
+ * cámara queda libre y la foto se puede repartir en trozos con calma).*/
 int hacerFoto() {
   digitalWrite(PIN_FLASH, HIGH);
   delay(FLASH_PREVIO_MS);                         // Que la cámara se ajuste a la luz
@@ -335,17 +276,9 @@ int hacerFoto() {
 
 
 
-
-
-
-
-// ==================================================================
 //  ÓRDENES DEL SATÉLITE
-// ==================================================================
 
-
-/* Envía el aviso "foto hecha" aunque nadie lo haya pedido.
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Envía el aviso "foto hecha" aunque nadie lo haya pedido.*/
 void enviarAviso() {
   char linea[32];
   snprintf(linea, sizeof(linea), "11:%u:%d", (unsigned)tamFoto, numTrozos);
@@ -356,8 +289,7 @@ void enviarAviso() {
 
 
 
-/* Responde a "T:<n>": envía el trozo n en base64.
- * Parámetros: n (número de trozo). Resultado: ninguno. */
+/* Responde a "T:<n>": envía el trozo n en base64.*/
 void ordenTrozo(int n) {
   if (foto == NULL || n < 0 || n >= numTrozos) {
     enviarLinea("13:3");
@@ -379,8 +311,7 @@ void ordenTrozo(int n) {
 
 
 /* Muestra lo que llega del satélite y contesta a las peticiones de trozos.
- * A "F:" no hace falta contestar: el aviso se envía solo.
- * Parámetros: ninguno. Resultado: ninguno. */
+ * A "F:" no hace falta contestar: el aviso se envía solo.*/
 void tareaSatelite() {
   if (!leerLinea(Serial1, bufSat, idxSat, sizeof(bufSat))) return;
   Serial.printf("RECIBIDO del satélite: %s\n", bufSat);
@@ -390,8 +321,7 @@ void tareaSatelite() {
 
 
 
-/* A los 30 s hace la foto y después repite el aviso cada 2 s.
- * Parámetros: ninguno. Resultado: ninguno. */
+/* A los 30 s hace la foto y después repite el aviso cada 2 s. */
 void tareaPrueba() {
   static unsigned long tAviso = 0;
   if (millis() < ESPERA_INICIAL_MS || millis() - tAviso < PERIODO_AVISO_MS) return;
@@ -409,11 +339,7 @@ void tareaPrueba() {
 }
 
 
-
-// ==================================================================
 //  SETUP Y LOOP
-// ==================================================================
-
 
 void setup() {
   pinMode(PIN_FLASH, OUTPUT);
@@ -434,7 +360,6 @@ void setup() {
   Serial.printf("Cámara lista. PSRAM: %s\n", psramFound() ? "sí" : "NO");
   Serial.println("PRUEBA: la foto se hará en 30 segundos...");
 }
-
 
 
 void loop() {
