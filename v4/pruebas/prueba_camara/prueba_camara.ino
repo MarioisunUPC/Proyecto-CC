@@ -21,7 +21,6 @@
 
 //  PINES
 
-
 //  Satélite y LEDs 
 
 const int PIN_RX_SAT    = 41;  // RX <- divisor <- pin 1 (TX) del Arduino
@@ -111,8 +110,7 @@ unsigned long tLedTrozo = 0;
 
 //  UTILIDADES
 
-/* Lee caracteres de un canal serie sin bloquear y va formando una línea
- * (igual que en los Arduinos).*/
+/* Lee caracteres de un canal serie sin bloquear y va formando una línea (igual que en los Arduinos).*/
 bool leerLinea(Stream &canal, char *buf, byte &idx, byte tam) {
   while (canal.available()) {
     char c = canal.read();
