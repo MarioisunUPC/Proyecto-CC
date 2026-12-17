@@ -1,7 +1,4 @@
-/*
- * ==================================================================
- *  ARDUINO SATÉLITE - Versión 4.1 (enlace LoRa + cámara ESP32 + cifrado AES-128 CTR)
- * ==================================================================
+/*  ARDUINO SATÉLITE - Versión 4.1 (enlace LoRa + cámara ESP32 + cifrado AES-128 CTR)
  *
  *  QUÉ HACE
  *    - Lee temperatura y humedad (DHT11) y detecta si el sensor falla.
@@ -139,21 +136,14 @@
  *
  *  Todos los comandos fijan un ESTADO (no son "toggles"), así que
  *  recibirlos repetidos no tiene efectos secundarios.
- * ==================================================================
+ * 
  */
 
 
 
 
 
-
-
-
-
-
-// ==================================================================
 //  LIBRERÍAS Y CANAL DE RADIO
-// ==================================================================
 
 #include <DHT.h>
 #include "cripto_v4_1.h"   // Cifrado AES-128 CTR (v4.1)
@@ -161,9 +151,7 @@
 
 #define ENLACE_HARDWARE 0  // 1 = usar Serial (pines 0/1), 0 = SoftwareSerial (10/11)
 
-// 1 = MODO PRUEBA: el satélite NO transmite nada, solo escucha. El LED de TX
-// se enciende 300 ms con cada línea recibida: sirve para comprobar si los
-// comandos de tierra llegan. Dejar a 0 en funcionamiento normal.
+// 1 = MODO PRUEBA: el satélite NO transmite nada, solo escucha. El LED de TX se enciende 300 ms con cada línea recibida: sirve para comprobar si los comandos de tierra llegan. Dejar a 0 en funcionamiento normal.
 #define PRUEBA_SOLO_RX 0
 
 
@@ -185,14 +173,7 @@ const int PIN_TX = 11;     // TX software -> divisor -> RXD del módulo LoRa
 
 
 
-
-
-
-
-
-// ==================================================================
 //  PINES
-// ==================================================================
 
 const int PIN_DHT    = 2;
 const int PIN_TRIG   = 7;   // Sensor de distancia frontal
@@ -208,17 +189,10 @@ const int PIN_LED_TX = 8;   // Parpadea al transmitir; 300 ms al recibir un coma
 
 
 
-
-
-
-
-
-// ==================================================================
 //  CONFIGURACIÓN
-// ==================================================================
 
 
-// ------------------------- Comunicación ---------------------------
+//  Comunicación 
 
 const long BAUDIOS = 9600;                  // Igual que la UART configurada en el LoRa
 const unsigned long VENTANA_TX_MS   = 600;  // Cada cuánto se envía un lote
@@ -231,7 +205,7 @@ const int  TAM_CMD_RX    = 48;              // Bytes máximos de un comando de t
 
 
 
-// ----------------------------- Cámara -----------------------------
+//  Cámara 
 
 const long BAUDIOS_CAMARA = 9600;              // Igual que en camara_v4.0.ino
 const unsigned long TIMEOUT_FOTO_MS   = 8000;  // Máx. espera a que la ESP32 haga la foto
@@ -243,16 +217,15 @@ const byte MAX_REINTENTOS_AVISO = 4;           // v4.1: veces que se repite esa 
 
 
 
-// ----------------------- Prueba de checksum -----------------------
+//  Prueba de checksum 
 
-// 0 = no se altera nada. N = se corrompe 1 de cada N líneas enviadas
-// (después de calcular su checksum) para comprobar que tierra las descarta.
+// 0 = no se altera nada. N = se corrompe 1 de cada N líneas enviadas (después de calcular su checksum) para comprobar que tierra las descarta.
 // También se puede cambiar desde la interfaz con el comando 11:<N>.
 unsigned int corromperCada = 0;
 
 
 
-// --------------- Periodos (modificables desde tierra) -------------
+//  Periodos (modificables desde tierra) 
 
 unsigned long periodoTH_MS   = 3000;
 unsigned long periodoDist_MS = 100;         // 6 distancias por ventana
@@ -264,7 +237,7 @@ const unsigned long PERIODO_POS_MIN  = 500,   PERIODO_POS_MAX  = 10000;
 
 
 
-// --------------------------- Tiempos ------------------------------
+//  Tiempos 
 
 const unsigned long PERIODO_SERVO_MS    = 30;
 const unsigned long PERIODO_LATIDO_MS   = 2000;
@@ -278,7 +251,7 @@ const int NUM_FALLOS_DIST = 20;                  // Medidas seguidas sin respues
 
 
 
-// ---------------------------- Servo -------------------------------
+//  Servo 
 
 const int PASO_SERVO      = 1;
 const int ANGULO_MIN      = 0;
@@ -289,13 +262,13 @@ const int SERVO_US_MAX    = 2400;
 
 
 
-// ---------------------------- Media -------------------------------
+//  Media 
 
 const int N_MEDIA = 10;     // Nº de temperaturas para la media
 
 
 
-// ------------------ Posición del satélite (6.2) -------------------
+//  Posición del satélite (6.2) 
 
 const double G_GRAV            = 6.67430e-11;   // Constante gravitatoria (m^3 kg^-1 s^-2)
 const double M_TIERRA          = 5.97219e24;    // Masa de la Tierra (kg)
@@ -313,16 +286,12 @@ const bool   USAR_ECEF         = false;         // true = tener en cuenta la rot
 
 
 
-
-
-// ==================================================================
 //  ESTADO DEL SATÉLITE (variables globales)
-// ==================================================================
 
 DHT dht(PIN_DHT, DHTTYPE);
 
 
-// --------------------------- Radar --------------------------------
+//  Radar 
 
 int  angulo      = 90;      // Ángulo actual del servo (0-180)
 bool modoManual  = false;   // Joystick
@@ -332,7 +301,7 @@ int  dirJoystick = 0;
 
 
 
-// ---------------------- Qué se envía ------------------------------
+//  Qué se envía 
 
 bool enviarTH     = true;
 bool enviarDist   = true;
@@ -341,7 +310,7 @@ bool calcMediaSat = false;
 
 
 
-// --------------- Cola circular de temperaturas --------------------
+//  Cola circular de temperaturas 
 
 float temps[N_MEDIA];
 int idxTemp = 0;
@@ -349,14 +318,14 @@ int conteoTemps = 0;
 
 
 
-// ------------------------ Temporizadores --------------------------
+//  Temporizadores 
 
 unsigned long ultimoServo = 0, ultimoDist = 0, ultimoTH = 0, ultimoLatido = 0,
               ultimoJoy = 0, ultimaVentana = 0, ultimaPos = 0;
 
 
 
-// ------------------------- Alarmas --------------------------------
+//  Alarmas 
 
 bool leyendoMalTH = false;
 unsigned long inicioFalloTH = 0;
@@ -366,14 +335,14 @@ bool falloDist = false;
 
 
 
-// ------------------------- Posición -------------------------------
+//  Posición 
 
 double radioOrbita = 0;        // Distancia centro Tierra - satélite (m)
 double periodoOrbital = 0;     // Periodo orbital real (s)
 
 
 
-// --------------- Datos pendientes de enviar -----------------------
+//  Datos pendientes de enviar 
 
 struct MedidaDist {
   int  dF, dT;      // Distancias (cm, -1 sin eco, -2 parado)
@@ -393,7 +362,7 @@ bool  latidoPendiente = false;
 
 
 
-// ---------------------- Recepción / silencio ----------------------
+//  Recepción / silencio 
 
 char bufferRx[TAM_CMD_RX];
 byte idxRx = 0;
@@ -404,7 +373,7 @@ unsigned long inicioSilencio = 0;
 
 
 
-// ----------------------------- Cámara -----------------------------
+//  Cámara 
 
 enum EstadoFoto { FOTO_LIBRE, FOTO_HACIENDO, FOTO_ENVIANDO };
 EstadoFoto estadoFoto = FOTO_LIBRE;
@@ -426,7 +395,7 @@ bool hayLineaCam = false;
 
 
 
-// ---------------------------- LED ---------------------------------
+//  LED 
 
 bool ledTx = false, ledCmd = false;
 unsigned long tLedTx = 0, tLedCmd = 0;
@@ -435,18 +404,9 @@ unsigned long tLedTx = 0, tLedCmd = 0;
 
 
 
-
-
-
-
-
-// ==================================================================
 //  UTILIDADES
-// ==================================================================
 
-
-/* Enciende el LED un instante para indicar que se transmite.
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Enciende el LED un instante para indicar que se transmite.*/
 void encenderLedTx() {
   ledTx = true;
   tLedTx = millis();
@@ -455,8 +415,7 @@ void encenderLedTx() {
 
 
 
-/* Enciende el LED un rato largo para indicar que ha llegado un comando.
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Enciende el LED un rato largo para indicar que ha llegado un comando */
 void encenderLedCmd() {
   ledCmd = true;
   tLedCmd = millis();
@@ -465,8 +424,7 @@ void encenderLedCmd() {
 
 
 
-/* Apaga el LED cuando han pasado sus tiempos de encendido.
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Apaga el LED cuando han pasado sus tiempos de encendido. */
 void gestionarLed() {
   if (ledTx  && millis() - tLedTx  >= DURACION_LED_MS)     ledTx = false;
   if (ledCmd && millis() - tLedCmd >= DURACION_LED_CMD_MS) ledCmd = false;
@@ -475,10 +433,7 @@ void gestionarLed() {
 
 
 
-/* Lee caracteres de un canal serie sin bloquear y va formando una línea.
- * Parámetros: canal (puerto), buf (buffer destino), idx (posición actual,
- *   se conserva entre llamadas), tam (tamaño del buffer).
- * Resultado: true cuando hay una línea completa (no vacía) en buf. */
+/* Lee caracteres de un canal serie sin bloquear y va formando una línea. */
 bool leerLinea(Stream &canal, char *buf, byte &idx, byte tam) {
   while (canal.available()) {
     char c = canal.read();
@@ -499,23 +454,9 @@ bool leerLinea(Stream &canal, char *buf, byte &idx, byte tam) {
 
 
 
+//  CHECKSUM 
 
-
-
-
-
-
-
-
-// ==================================================================
-//  CHECKSUM (punto 6.1)
-// ==================================================================
-
-
-/* Calcula el checksum de un texto: suma de todos sus bytes truncada a
- * un byte (al ser 'byte', la suma se trunca sola: módulo 256).
- * Parámetros: s (texto), n (nº de bytes a sumar).
- * Resultado: checksum (0-255). */
+/* Calcula el checksum de un texto: suma de todos sus bytes truncada a un byte (al ser 'byte', la suma se trunca sola: módulo 256). */
 byte calcularChecksum(const char *s, int n) {
   byte suma = 0;
   for (int i = 0; i < n; i++) suma += (byte)s[i];
@@ -524,9 +465,7 @@ byte calcularChecksum(const char *s, int n) {
 
 
 
-/* Añade al final de la línea "*HH" (checksum en 2 cifras hexadecimales).
- * Parámetros: linea (se modifica), tam (tamaño del buffer).
- * Resultado: ninguno. */
+/* Añade al final de la línea "*HH" (checksum en 2 cifras hexadecimales). */
 void anadirChecksum(char *linea, int tam) {
   int len = strlen(linea);
   snprintf(linea + len, tam - len, "*%02X", calcularChecksum(linea, len));
@@ -534,8 +473,7 @@ void anadirChecksum(char *linea, int tam) {
 
 
 
-/* Valor de una cifra hexadecimal.
- * Parámetros: c (carácter). Resultado: 0-15, o -1 si no es hexadecimal. */
+/* Valor de una cifra hexadecimal. */
 int valorHex(char c) {
   if (c >= '0' && c <= '9') return c - '0';
   if (c >= 'A' && c <= 'F') return c - 'A' + 10;
@@ -545,10 +483,7 @@ int valorHex(char c) {
 
 
 
-/* Comprueba el checksum de una línea recibida y, si es correcto, lo
- * quita (deja solo el mensaje).
- * Parámetros: linea (se modifica si es correcta).
- * Resultado: true si el checksum coincide; false si la línea está alterada. */
+/* Comprueba el checksum de una línea recibida y, si es correcto, lo quita (deja solo el mensaje).*/
 bool verificarChecksum(char *linea) {
   char *ast = strrchr(linea, '*');
   if (ast == NULL || strlen(ast) != 3) return false;
@@ -561,9 +496,7 @@ bool verificarChecksum(char *linea) {
 
 
 
-/* PRUEBA: altera la línea ya preparada (después del checksum) cambiando
- * la última cifra de los datos por otra. El checksum deja de coincidir.
- * Parámetros: s (línea con checksum, se modifica). Resultado: ninguno. */
+/* PRUEBA: altera la línea ya preparada (después del checksum) cambiando la última cifra de los datos por otra. El checksum deja de coincidir.*/
 void corromperLinea(char *s) {
   char *ast = strrchr(s, '*');
   for (char *p = ast - 1; p > s; p--) {
@@ -577,10 +510,7 @@ void corromperLinea(char *s) {
 
 
 
-/* Prepara una línea para enviarla: le añade el checksum y, si la prueba
- * está activa, la corrompe (1 de cada corromperCada).
- * Parámetros: linea (mensaje), salida (buffer destino), tam (su tamaño).
- * Resultado: ninguno. */
+/* Prepara una línea para enviarla: le añade el checksum y, si la prueba está activa, la corrompe (1 de cada corromperCada). */
 void prepararLinea(const char *linea, char *salida, int tam) {
   strncpy(salida, linea, tam - 4);
   salida[tam - 4] = '\0';
@@ -591,18 +521,14 @@ void prepararLinea(const char *linea, char *salida, int tam) {
 
 
 
-/* Cifra y transmite un texto como una trama de radio (v4.1).
- * Parámetros: pkt (buffer con CRIPTO_CABECERA bytes libres al principio y
- *   el texto a continuación), n (bytes de texto). Resultado: ninguno. */
+/* Cifra y transmite un texto como una trama de radio (v4.1).*/
 void enviarCifrado(char *pkt, int n) {
   cripto_enviar(enlace, (uint8_t *)pkt, n);
 }
 
 
 
-/* Envía una línea suelta por radio (fuera de las ventanas), con checksum.
- * Se usa para las respuestas rápidas del protocolo de silencio ("0:" y "8:...").
- * Parámetros: linea (texto sin '\n'). Resultado: ninguno. */
+/* Envía una línea suelta por radio (fuera de las ventanas), con checksum.*/
 void enviarLinea(const char *linea) {
 #if PRUEBA_SOLO_RX
   return;                                 // Modo prueba: no se transmite nada
@@ -622,16 +548,9 @@ void enviarLinea(const char *linea) {
 
 
 
-
-
-
-// ==================================================================
 //  COLA DE DISTANCIAS
-// ==================================================================
 
-
-/* Guarda una medida en la cola. Si está llena se descarta la más antigua.
- * Parámetros: m (medida). Resultado: ninguno. */
+/* Guarda una medida en la cola. Si está llena se descarta la más antigua.*/
 void encolarDist(const MedidaDist &m) {
   if (numCola == MAX_COLA_DIST) {
     inicioCola = (inicioCola + 1) % MAX_COLA_DIST;
@@ -648,19 +567,11 @@ void encolarDist(const MedidaDist &m) {
 
 
 
-
-
-// ==================================================================
 //  SENSORES DE DISTANCIA (HC-SR04)
-// ==================================================================
 
 
 /* Mide la distancia con un HC-SR04.
- * Distingue "no hay obstáculo" (el sensor responde pero el eco no vuelve)
- * de "sensor averiado/desconectado" (el pin ECHO nunca se pone a HIGH).
- * Parámetros: pinTrig, pinEcho (pines del sensor); sensorOk (salida: false
- *   si el sensor no ha respondido).
- * Resultado: distancia en cm, o -1 si no hay eco válido. */
+ * Distingue "no hay obstáculo" (el sensor responde pero el eco no vuelve) de "sensor averiado/desconectado" (el pin ECHO nunca se pone a HIGH).*/
 long medirDistanciaCm(int pinTrig, int pinEcho, bool &sensorOk) {
   sensorOk = true;
   if (digitalRead(pinEcho) == HIGH) return -1;   // Aún ocupado con la medida anterior
@@ -693,9 +604,7 @@ long medirDistanciaCm(int pinTrig, int pinEcho, bool &sensorOk) {
 
 
 
-/* Actualiza el contador de fallos de un sensor de distancia.
- * Parámetros: ok (el sensor ha respondido), contador (fallos seguidos).
- * Resultado: ninguno (modifica contador). */
+/* Actualiza el contador de fallos de un sensor de distancia.*/
 void contarFallo(bool ok, int &contador) {
   if (ok) contador = 0;
   else if (contador < NUM_FALLOS_DIST) contador++;
@@ -710,13 +619,10 @@ void contarFallo(bool ok, int &contador) {
 
 
 
-// ==================================================================
 //  SERVO (Timer1 en modo PWM, 50 Hz)
-// ==================================================================
 
 
-/* Mueve el servo al ángulo indicado.
- * Parámetros: grados (0-180). Resultado: ninguno. */
+/* Mueve el servo al ángulo indicado.*/
 void servoEscribir(int grados) {
   long us = map(grados, 0, 180, SERVO_US_MIN, SERVO_US_MAX);
   OCR1A = us * 2;                                  // Tick de 0,5 us (prescaler 8)
@@ -724,8 +630,7 @@ void servoEscribir(int grados) {
 
 
 
-/* Configura el Timer1 para generar la señal del servo y lo coloca.
- * Parámetros: grados (ángulo inicial). Resultado: ninguno. */
+/* Configura el Timer1 para generar la señal del servo y lo coloca.*/
 void servoIniciar(int grados) {
   pinMode(PIN_SERVO, OUTPUT);
   TCCR1A = _BV(COM1A1) | _BV(WGM11);               // Fast PWM, TOP = ICR1
@@ -737,9 +642,7 @@ void servoIniciar(int grados) {
 
 
 /* Orienta el radar hacia una dirección de 0 a 359º.
- * De 0 a 180 apunta el sensor frontal; de 181 a 359 se gira el servo
- * a (ang - 180) para que sea el sensor trasero el que apunte.
- * Parámetros: ang (grados 0-359). Resultado: ninguno. */
+ * De 0 a 180 apunta el sensor frontal; de 181 a 359 se gira el servo a (ang - 180) para que sea el sensor trasero el que apunte.*/
 void fijarAngulo(long ang) {
   ang = ((ang % 360) + 360) % 360;
   angulo = (ang <= 180) ? ang : ang - 180;
@@ -756,15 +659,10 @@ void fijarAngulo(long ang) {
 
 
 
-
-
-// ==================================================================
 //  CÁMARA (ESP32 por el puerto serie hardware)
-// ==================================================================
 
 
-/* Deja una línea de la cámara lista para enviarla en la próxima ventana.
- * Parámetros: linea (mensaje sin checksum). Resultado: ninguno. */
+/* Deja una línea de la cámara lista para enviarla en la próxima ventana. */
 void guardarLineaCam(const char *linea) {
   strncpy(lineaCam, linea, sizeof(lineaCam) - 1);
   lineaCam[sizeof(lineaCam) - 1] = '\0';
@@ -773,8 +671,7 @@ void guardarLineaCam(const char *linea) {
 
 
 
-/* Pide una foto nueva a la ESP32 y olvida la anterior.
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Pide una foto nueva a la ESP32 y olvida la anterior. */
 void empezarFoto() {
   while (camara.available()) camara.read();       // Restos de la foto anterior
   idxCam = 0;
@@ -793,8 +690,7 @@ void empezarFoto() {
 
 
 
-/* Interpreta una línea que llega de la ESP32 (ver protocolo arriba).
- * Parámetros: linea (se modifica al quitarle el checksum). Resultado: ninguno. */
+/* Interpreta una línea que llega de la ESP32 (ver protocolo arriba).*/
 void procesarLineaCamara(char *linea) {
 
   // ---- Llegó mal (bytes perdidos o cambiados): se volverá a pedir ----
@@ -835,11 +731,8 @@ void procesarLineaCamara(char *linea) {
 
 
 
-/* Pide a la ESP32 el trozo que irá en la próxima ventana: primero los
- * que tierra ha pedido repetir y luego los siguientes en orden.
- * Solo pide en la primera parte del hueco entre ventanas, para que la
- * respuesta no llegue mientras se está transmitiendo por radio.
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Pide a la ESP32 el trozo que irá en la próxima ventana: primero los que tierra ha pedido repetir y luego los siguientes en orden.
+ * Solo pide en la primera parte del hueco entre ventanas, para que la respuesta no llegue mientras se está transmitiendo por radio.*/
 void pedirTrozo() {
   if (estadoFoto != FOTO_ENVIANDO || hayLineaCam || esperandoTrozo) return;
   if (enSilencio || millis() - ultimaVentana > VENTANA_TX_MS - MARGEN_PETICION_MS) return;
@@ -859,9 +752,7 @@ void pedirTrozo() {
 
 
 
-/* Atiende a la cámara: lee lo que contesta, controla los tiempos de
- * espera y pide el siguiente trozo cuando toca.
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Atiende a la cámara: lee lo que contesta, controla los tiempos de espera y pide el siguiente trozo cuando toca.*/
 void tareaCamara() {
   if (leerLinea(camara, bufCam, idxCam, sizeof(bufCam))) procesarLineaCamara(bufCam);
 
@@ -893,17 +784,10 @@ void tareaCamara() {
 
 
 
-
-
-
-// ==================================================================
 //  RECEPCIÓN DE COMANDOS (con protocolo de silencio)
-// ==================================================================
-
 
 /* Ejecuta un comando de tierra (ver protocolo arriba).
- * Parámetros: codigo, hayValor (el comando traía valor), valor.
- * Resultado: true si el código es conocido (hay que confirmarlo). */
+ * Parámetros: codigo, hayValor (el comando traía valor), valor. */
 bool procesarComando(int codigo, bool hayValor, long valor) {
   switch (codigo) {
 
@@ -1005,8 +889,7 @@ bool procesarComando(int codigo, bool hayValor, long valor) {
 
 /* Atiende lo que llega de tierra:
  *   - "0:"    -> se calla (deja de enviar lotes) y contesta "0:".
- *   - comando -> lo ejecuta, contesta "8:<cod>:<valor>" y sale del silencio.
- * Parámetros: ninguno. Resultado: ninguno. */
+ *   - comando -> lo ejecuta, contesta "8:<cod>:<valor>" y sale del silencio.*/
 void tareaRecepcion() {
   if (!leerLinea(enlace, bufferRx, idxRx, sizeof(bufferRx))) return;
   encenderLedCmd();
@@ -1064,17 +947,10 @@ void tareaRecepcion() {
 
 
 
-
-
-
-// ==================================================================
 //  TAREAS PERIÓDICAS (miden y guardan; NO envían)
-// ==================================================================
-
 
 /* Mueve el servo según el modo: fijo (no se mueve), manual (joystick)
- * o rastreo (barrido continuo 0-180-0).
- * Parámetros: ninguno. Resultado: ninguno. */
+ * o rastreo (barrido continuo 0-180-0). */
 void tareaServo() {
   if (millis() - ultimoServo < PERIODO_SERVO_MS) return;
   ultimoServo = millis();
@@ -1097,8 +973,7 @@ void tareaServo() {
 
 /* Mide con los dos sensores y guarda la medida (con su ángulo) en la cola.
  * Si el envío está parado guarda distancias -2 (para que tierra siga
- * viendo el ángulo y el modo). Actualiza la detección de fallos.
- * Parámetros: ninguno. Resultado: ninguno. */
+ * viendo el ángulo y el modo). Actualiza la detección de fallos. */
 void tareaDistancia() {
   if (millis() - ultimoDist < periodoDist_MS) return;
   ultimoDist = millis();
@@ -1132,8 +1007,7 @@ void guardarTemperatura(float t) {
 
 
 
-/* Calcula la media de las temperaturas guardadas.
- * Parámetros: ninguno. Resultado: media en ºC (0 si no hay datos). */
+/* Calcula la media de las temperaturas guardadas. */
 float mediaTemperaturas() {
   if (conteoTemps == 0) return 0;
   float suma = 0;
@@ -1144,8 +1018,7 @@ float mediaTemperaturas() {
 
 
 /* Lee el DHT11, detecta fallos y deja la lectura (y la media, si se
- * calcula aquí) pendiente para la próxima ventana.
- * Parámetros: ninguno. Resultado: ninguno. */
+ * calcula aquí) pendiente para la próxima ventana.*/
 void tareaTemperatura() {
   if (millis() - ultimoTH < periodoTH_MS) return;
   ultimoTH = millis();
@@ -1178,11 +1051,8 @@ void tareaTemperatura() {
 
 
 
-/* Simula la posición del satélite en una órbita circular (basado en
- * simulate_orbit del guion) y la deja pendiente para la próxima ventana.
- * El tiempo se comprime COMPRESION_TIEMPO veces. Se usa fmod para que el
- * ángulo no crezca sin límite (en AVR double = float, 7 cifras).
- * Parámetros: ninguno. Resultado: ninguno (actualiza pendX/Y/Z y hayPos). */
+/* Simula la posición del satélite en una órbita circular y la deja pendiente para la próxima ventana.
+ * El tiempo se comprime COMPRESION_TIEMPO veces. Se usa fmod para que el ángulo no crezca sin límite (en AVR double = float, 7 cifras).*/
 void tareaPosicion() {
   if (millis() - ultimaPos < periodoPos_MS) return;
   ultimaPos = millis();
@@ -1211,8 +1081,7 @@ void tareaPosicion() {
 
 
 
-/* Marca que toca enviar el latido (y las alarmas) en la próxima ventana.
- * Parámetros: ninguno. Resultado: ninguno. */
+/* Marca que toca enviar el latido (y las alarmas) en la próxima ventana. */
 void tareaLatido() {
   if (millis() - ultimoLatido < PERIODO_LATIDO_MS) return;
   ultimoLatido = millis();
@@ -1223,19 +1092,10 @@ void tareaLatido() {
 
 
 
-
-
-
-
-
-// ==================================================================
 //  VENTANA DE ENVÍO: junta todo lo pendiente y lo manda en un lote
-// ==================================================================
 
 
-/* Añade una línea al lote, con su checksum y su '\n', si cabe.
- * Parámetros: lote, n (bytes ocupados, se actualiza), linea (mensaje).
- * Resultado: true si se ha añadido. */
+/* Añade una línea al lote, con su checksum y su '\n', si cabe. */
 bool anadirAlLote(char *lote, int &n, const char *linea) {
   char conCs[TAM_LINEA];
   prepararLinea(linea, conCs, sizeof(conCs));
@@ -1251,8 +1111,7 @@ bool anadirAlLote(char *lote, int &n, const char *linea) {
 
 /* Cada VENTANA_TX_MS envía en un único lote: T/H, media, posición,
  * alarmas, latido, todas las distancias guardadas desde la ventana
- * anterior y, si hay, un trozo de la foto. En silencio no envía nada (salvo que se agote SILENCIO_MAX_MS).
- * Parámetros: ninguno. Resultado: ninguno. */
+ * anterior y, si hay, un trozo de la foto. En silencio no envía nada (salvo que se agote SILENCIO_MAX_MS).*/
 void tareaEnvio() {
 #if PRUEBA_SOLO_RX
   return;                                          // Modo prueba: no se transmite
@@ -1343,14 +1202,7 @@ void tareaEnvio() {
 
 
 
-
-
-
-
-// ==================================================================
 //  SETUP Y LOOP
-// ==================================================================
-
 
 void setup() {
   pinMode(PIN_LED_TX, OUTPUT);
