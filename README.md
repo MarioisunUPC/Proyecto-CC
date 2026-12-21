@@ -5,7 +5,7 @@
 
 **Un satélite con Arduino que mide, vigila, fotografía y transmite por radio LoRa cifrada,<br/>y una estación de tierra que lo controla, lo diagnostica y recupera lo que se pierde por el camino.**
 
-### [▶ Ver el vídeo de la versión final (No dispoible aún)](URL_VIDEO_V4)
+### [▶ Ver el vídeo de la versión final (No disponible aún)](URL_VIDEO_V4)
 
 </div>
 
@@ -22,9 +22,9 @@
 | Versión | Qué se añadió | Código | Vídeo |
 | --- | --- | --- | --- |
 | **v1** | Temperatura y humedad con DHT11, gráfica en vivo dentro de Tkinter, parar y reanudar sin bloquear la interfaz, alarma de sensor y alarma de enlace caído | [`v1/`](v1) · tag [`v1`](https://github.com/MarioisunUPC/Proyecto-CC/tree/v1) | [▶ Ver](https://youtu.be/vMR-2T-P4Nw) |
-| **v2** | Radar de 360º (dos HC-SR04 espalda con espalda sobre un servo), media de las 10 últimas temperaturas en tierra o en el satélite, alarma de temperatura alta, cambio de periodos, joystick y alarma del sensor de distancia | [`v2/`](v2) · tag [`v2`](https://github.com/MarioisunUPC/Proyecto-CC/tree/v2) | [▶ Ver](https://youtu.be/rhLB5lbT1cw) |
+| **v2** | Radar de 360° (dos HC-SR04 espalda con espalda sobre un servo), media de las 10 últimas temperaturas en tierra o en el satélite, alarma de temperatura alta, cambio de periodos, joystick y alarma del sensor de distancia | [`v2/`](v2) · tag [`v2`](https://github.com/MarioisunUPC/Proyecto-CC/tree/v2) | [▶ Ver](https://youtu.be/rhLB5lbT1cw) |
 | **v3** | Radio LoRa con envío por ventanas y protocolo de silencio, checksum en cada mensaje (6.1), órbita simulada en 2D (6.2) y registro de eventos con filtros (6.4) | [`v3/`](v3) · tag [`v3`](https://github.com/MarioisunUPC/Proyecto-CC/tree/v3) | [▶ Ver](https://youtu.be/fMMEfF1ee14) |
-| **v4** ★ | Cámara ESP32-S3 con fotos por radio y reenvío de trozos perdidos, tramas binarias con diálogo por turnos, cifrado AES-128 CTR, latido doble con diagnóstico de ida y vuelta, órbita 3D e interfaz por vistas con tres temas | [`v4/`](v4) | [▶ Ver](URL_VIDEO_V4)(no dispoible aún) |
+| **v4** ★ | Cámara ESP32-S3 con fotos por radio y reenvío de trozos perdidos, tramas binarias con diálogo por turnos, cifrado AES-128 CTR, latido doble con diagnóstico de ida y vuelta, órbita 3D e interfaz por vistas con tres temas | [`v4/`](v4) | [▶ Ver](URL_VIDEO_V4)(no disponible aún) |
 
 ---
 
@@ -32,13 +32,15 @@
 
 El Arduino del satélite tiene **2 KB de RAM**: no le cabe ni una foto. Así que la pide a la cámara **trozo a trozo** (80 bytes), la manda **cifrada** por radio dentro de la telemetría, y la estación de tierra la **reconstruye en directo** y vuelve a pedir los trozos que se pierden.
 
+<p align="center"><img src="docs/montaje.jpg" width="720" alt="Montaje: estación de tierra con joystick a la izquierda, satélite con el radar de cartón a la derecha y la interfaz en el portátil"/></p>
+
 ## Qué cambia respecto a la versión 3
 
 | | Versión 3 | Versión 4 |
 | --- | --- | --- |
 | **Radio** | Líneas de texto con `*HH`, un lote cada 600 ms | **Una trama binaria por turno**, empaquetada bit a bit: 42 B en lugar de 142 B para el mismo contenido (**−70 %**) |
 | **Comandos** | Protocolo de silencio en 4 pasos (`0:` → `0:` → comando → `8:`) | **Diálogo**: tierra contesta a cada trama y el comando viaja en la respuesta; la confirmación llega en la trama siguiente |
-| **Lo importante** | Se perdía si caía el lote | Confirmaciones, aviso de foto y errores de cámara **se repiten hasta que tierra contesta** a esa trama |
+| **Si se pierde algo** | Si no llegaba la confirmación, tierra repetía todo el proceso de silencio | Confirmaciones, aviso de foto y errores de cámara **se repiten hasta que tierra contesta** a esa trama |
 | **Seguridad** | Solo checksum | **AES-128 CTR** en los dos sentidos, contador anti-repetición guardado en EEPROM y byte de comprobación cifrado |
 | **Diagnóstico** | `9:0/1` (hay enlace o no) | **Latido doble** en los dos enlaces (radio y cámara): distingue *falla la ida* de *no llega nada*, en pantalla y con LEDs |
 | **Cámara** | — | **ESP32-S3 + OV3660** con flash, foto JPEG en PSRAM, envío en trozos, mosaico en vivo y reenvío automático |
@@ -50,13 +52,15 @@ El Arduino del satélite tiene **2 KB de RAM**: no le cabe ni una foto. Así que
 
 ## Arquitectura
 
+<p align="center"><img src="docs/arquitectura.png" width="860" alt="Arquitectura: satélite, estación de tierra y PC"/></p>
+
 ```mermaid
 flowchart LR
     subgraph SAT["SATÉLITE"]
         direction TB
         A["Arduino Uno<br/>satelite_v4.7.ino"]
         S1["DHT11<br/>temperatura y humedad"] --> A
-        S2["2 × HC-SR04 + servo<br/>radar 360º"] --> A
+        S2["2 × HC-SR04 + servo<br/>radar 360°"] --> A
         S3["Órbita simulada<br/>400 km, tiempo ×90"] --> A
         E["ESP32-S3 CAM<br/>camara_v4.7.ino"] <-->|"UART 9600<br/>tramas binarias 0xC3"| A
     end
@@ -100,6 +104,8 @@ Si tierra no contesta en 700 ms, el satélite habla otra vez. Lo importante que 
              mosaico  ■ verde = llegado   ■ gris = falta   ■ naranja = pedido otra vez (13:n)
              al completarse → fotos/foto_AAAAMMDD_HHMMSS.jpg + evento FOTO en el registro
 ```
+
+<p align="center"><img src="docs/foto_trozos.png" width="860" alt="Una foto llegando por trozos: los perdidos se piden otra vez"/></p>
 
 Un hueco se da por perdido cuando ya han llegado 3 trozos posteriores, o cuando el envío en orden ha terminado. Se pide en cuanto se detecta, sin esperar al final, para que la imagen siga pintándose. Un id de foto repetido no repite la foto.
 
@@ -193,7 +199,7 @@ Todo esto se puede provocar en vivo y se recupera solo al deshacer el fallo.
 | Vista | Qué muestra | Controles |
 | --- | --- | --- |
 | **Temperatura y humedad** | Gráfica de T, H, media de las 10 últimas y línea del umbral | Parar/reanudar, media en tierra o satélite, periodo, umbral |
-| **Radar** | Radar polar de 360º con los punteros de los dos sensores; los puntos se borran a los 5 s | Parar/reanudar, modo rastreo, periodo, ángulo fijo 0–359 |
+| **Radar** | Radar polar de 360° con los punteros de los dos sensores; los puntos se borran a los 5 s | Parar/reanudar, modo rastreo, periodo, ángulo fijo 0–359 |
 | **Órbita 3D** | Tierra, ecuador y trayectoria; lo que queda detrás de la Tierra, en tenue. Se gira con el ratón | Parar/reanudar, periodo, vistas 3D / polo norte / ecuador, borrar trayectoria |
 | **Cámara** | Visor que pinta la foto según llega y mosaico de trozos | Pedir foto (bloqueado mientras hay una en curso) |
 | **Registro de eventos** | Comandos, alarmas, observaciones y fotos, con colores | Filtros por día, franja horaria y tipo |
