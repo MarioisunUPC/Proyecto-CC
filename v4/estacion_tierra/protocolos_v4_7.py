@@ -1,20 +1,22 @@
 """
 Protocolo de aplicación entre el satélite y la estación de tierra (v4.7).
 
-NUEVO v4.7: por la RADIO ya no viajan estas líneas sino una trama binaria
-cifrada por turno (ver satelite_v4.7.ino), y tierra contesta a cada una
-(diálogo: ya no hay protocolo de silencio ni líneas "0:"). El Arduino de
-tierra descifra cada trama y la traduce a las líneas de texto de abajo, así
-que para el PC todo sigue igual que en la v4.6. El checksum lo comprueba
-tierra sobre la trama; las funciones de checksum de abajo se dejan como
-referencia.
+Hay dos tramos, y este módulo trabaja con el segundo:
 
-Cada mensaje es una línea de texto terminada en '\\n'. Los campos se separan
-con ':' y el primero es siempre el código que indica el tipo de mensaje.
+  1) RADIO (satélite <-> Arduino de tierra): tramas BINARIAS cifradas con
+     AES-128 CTR, una por turno. El formato bit a bit está en la cabecera
+     de satelite_v4.7.ino; el cifrado, en cripto_v4_7.h.
+         [SYNC] [LONGITUD] [contador 4 B] [CIFRADO(datos + comprobación)] [CHECKSUM]
+     SYNC = A5 satélite, 5A tierra. CHECKSUM (punto 6.1) = suma de LONGITUD y
+     de todo lo que va detrás, truncada a un byte: si no coincide, el Arduino
+     de tierra descarta la trama y avisa al PC con "10:".
 
-Tramas Satélite -> Tierra:
-  0:                              -> El satélite está en silencio (paso 2 del
-                                     envío de comandos, ver abajo)
+  2) USB (Arduino de tierra <-> PC, 115200 baudios): LÍNEAS DE TEXTO. El
+     Arduino de tierra descifra cada trama y la traduce a estas líneas, ya
+     comprobadas. Cada línea acaba en '\n'; los campos se separan con ':' y
+     el primero es siempre el código del mensaje.
+
+Líneas Arduino de tierra -> PC:
   1:<temp>:<hum>                  -> Temperatura (°C) y humedad (%)
   2:<distF>:<distT>:<ang>:<modo>  -> Distancias (cm) del sensor frontal y trasero.
                                      -1 = sin eco, -2 = envío de distancia parado.
@@ -22,32 +24,33 @@ Tramas Satélite -> Tierra:
                                      trasero apunta a ang + 180.
                                      modo: 0 = rastreo, 1 = manual, 2 = fijo
   3:                              -> Alarma: fallo del sensor DHT11
-  4:<oigo>:<esp>                  -> Latido doble (v4.6). oigo = 1 si el satélite
-                                     oye a tierra, 0 si no (falla la ida).
-                                     esp = enlace satélite-ESP32 (ver ENLACE_*)
+  4:<oigo>:<esp>                  -> Latido del satélite (cada 2 s). oigo = 1 si el
+                                     satélite recibe las respuestas de tierra, 0 si
+                                     no (falla la ida). esp = enlace satélite-ESP32
+                                     (ENLACE_OK, ENLACE_FALLO_IDA o ENLACE_FALLO_TOTAL)
   5:                              -> Alarma: fallo de un sensor de distancia
-  6:<media>                       -> Media de las 10 últimas temperaturas (calculada
-                                     en el satélite; se envía justo después del 1:)
+  6:<media>                       -> Media de las 10 últimas temperaturas, calculada
+                                     en el satélite (llega justo después del 1:)
   7:<x>:<y>:<z>                   -> Posición simulada del satélite (metros, origen
                                      en el centro de la Tierra)
   8:<cod>:<valor>                 -> Confirmación: el satélite ha ejecutado el
                                      comando <cod> con ese valor (0 si no llevaba)
-  9:<e>                           -> Enlace con el satélite (lo genera el Arduino de
-                                     tierra, v4.6): 0 bien, 1 falla la ida, 2 total
-  10:                             -> Mensaje corrupto descartado por el checksum
-                                     (lo genera el Arduino de tierra)
+  9:<e>                           -> Enlace con el satélite (lo calcula el Arduino de
+                                     tierra): 0 bien, 1 falla la ida, 2 no llega nada
+  10:                             -> Trama descartada por checksum (o por clave
+                                     distinta); la genera el Arduino de tierra
   11:<bytes>:<trozos>             -> Foto hecha: tamaño del JPEG y nº de trozos
-  12:<n>:<base64>                 -> Trozo n de la foto (TAM_TROZO bytes en
-                                     base64; el último puede ser más corto)
+  12:<n>:<base64>                 -> Trozo n de la foto (TAM_TROZO bytes; por radio van
+                                     en binario y el Arduino de tierra los pasa a
+                                     base64 para que quepan en una línea de texto)
   13:<cod>                        -> Error de la cámara (ver ERRORES_FOTO)
-  14:<e>                          -> Enlace satélite-ESP32 (lo genera el Arduino de
-                                     tierra, v4.6): 0 bien, 1 falla la ida,
-                                     2 total, 3 no se sabe (no llega el satélite)
+  14:<e>                          -> Enlace satélite-ESP32 (lo calcula el Arduino de
+                                     tierra): 0 bien, 1 falla la ida, 2 no llega nada,
+                                     3 no se sabe (no llega nada del satélite)
 
-Tramas Tierra -> Satélite:
-  0:        -> Petición de silencio (la genera el Arduino de tierra)
+Comandos PC -> satélite (el PC los manda como línea "<código>:<valor>"):
   1:<ms>    -> Periodo de envío de T/H en milisegundos (1000-60000)
-  2:<dir>   -> Joystick: -1, 0, 1 (lo genera el Arduino de tierra)
+  2:<dir>   -> Joystick: -1, 0, 1 (lo genera el Arduino de tierra, no el PC)
   3:        -> Volver a modo rastreo (barrido automático)
   4:<0|1>   -> Parar (0) o reanudar (1) el envío de T/H
   5:<0|1>   -> Parar (0) o reanudar (1) el envío de distancia
@@ -56,32 +59,24 @@ Tramas Tierra -> Satélite:
   8:<0|1>   -> Dónde se calcula la media: 0 = tierra, 1 = satélite
   9:<0|1>   -> Parar (0) o reanudar (1) el envío de la posición
   10:<ms>   -> Periodo de envío de la posición en milisegundos (500-10000)
-  11:<n>    -> Prueba de checksum: el satélite corrompe 1 de cada n líneas (0 = no)
+  11:<n>    -> Prueba de checksum: el satélite corrompe 1 de cada n tramas (0 = no)
   12:<id>   -> Hacer una foto (id 1-255; un id repetido no repite la foto)
   13:<n>    -> Volver a enviar el trozo n de la foto
-  14:       -> ¿Estás ahí? (la genera el Arduino de tierra, v4.6; el satélite
-               no la confirma: contesta en su próximo latido)
 
-Latido doble (v4.6): cada lado pregunta "¿estás ahí?" y el otro manda
-siempre su latido con la respuesta. Latido con respuesta -> todo bien;
-latido sin respuesta -> falla la IDA; nada -> fallo total. Lo mismo se hace
-entre el satélite y la ESP32 de la cámara.
-
-Checksum (punto 6.1): por radio cada línea lleva al final "*HH", la suma de
-todos sus bytes truncada a un byte, en 2 cifras hexadecimales
-(p. ej. "1:23.4:45.0*33"). Lo añaden y comprueban los Arduinos; al PC las
-líneas llegan ya comprobadas y sin el "*HH". Las funciones de checksum de
-este módulo hacen el mismo cálculo (sirven para los tests y como referencia).
-
-Envío de comandos (lo hace el Arduino de tierra; la interfaz solo manda
-el comando una vez y espera la confirmación):
-  1) Tierra repite "0:" hasta que el satélite lo oye.
-  2) El satélite deja de transmitir y contesta "0:".
-  3) Tierra envía el comando con el canal libre.
-  4) El satélite lo ejecuta, contesta 8:<cod>:<valor> y vuelve a transmitir.
+Envío de comandos (diálogo por turnos, v4.7):
+  1) El PC manda el comando UNA vez al Arduino de tierra, que lo pone en cola.
+  2) El satélite manda una trama y espera la respuesta de tierra (máx. 700 ms).
+  3) Tierra contesta SIEMPRE a cada trama; si tiene un comando, va dentro de la
+     respuesta, y lo repite en cada respuesta hasta recibir la confirmación.
+  4) El satélite lo ejecuta y lo confirma en su trama siguiente; tierra pasa
+     al PC la línea 8:<cod>:<valor>. Si no llega en TIMEOUT_CMD, la interfaz
+     avisa de "SIN CONFIRMAR".
 
 Todos los comandos fijan un estado (no son "toggles"): recibirlos dos veces
-no cambia el resultado, lo que permite repetirlos por si se pierde alguno.
+no cambia el resultado, por eso se pueden repetir sin peligro.
+
+Las funciones de checksum de texto ("*HH") de este módulo son las de la v3:
+ya no se usan por radio, se dejan como referencia y para los tests.
 """
 
 
@@ -98,7 +93,7 @@ import base64
 
 #  Códigos de las tramas Satélite -> Tierra 
 
-SILENCIO = '0'
+SILENCIO = '0'                 # Solo v4.6: en la v4.7 ya no llega
 TH = '1'
 DISTANCIA = '2'
 FALLO_TH = '3'
@@ -164,12 +159,14 @@ ERRORES_FOTO = {
 
 
 def cmd_periodo_th(periodo_ms):
-    """Genera el comando para cambiar el periodo de T/H."""
+    """Genera el comando para cambiar el periodo de T/H.
+    Parámetros: periodo_ms (número, 1000-60000). Resultado: str, p. ej. "1:3000"."""
     return f"1:{int(periodo_ms)}"
 
 
 def cmd_joystick(direccion):
-    """Genera el comando de movimiento manual (-1, 0, 1)."""
+    """Genera el comando de movimiento manual (-1, 0, 1).
+    Parámetros: direccion (-1, 0 o 1). Resultado: str, p. ej. "2:1"."""
     return f"2:{int(direccion)}"
 
 
@@ -180,58 +177,69 @@ def cmd_modo_auto():
 
 
 def cmd_toggle_th(activo):
-    """Genera el comando para parar o reanudar el envío de T/H."""
+    """Genera el comando para parar o reanudar el envío de T/H.
+    Parámetros: activo (bool: True reanuda, False para). Resultado: str "4:1" o "4:0"."""
     return f"4:{1 if activo else 0}"
 
 
 def cmd_toggle_dist(activo):
-    """Genera el comando para parar o reanudar el envío de distancia."""
+    """Genera el comando para parar o reanudar el envío de distancia.
+    Parámetros: activo (bool: True reanuda, False para). Resultado: str "5:1" o "5:0"."""
     return f"5:{1 if activo else 0}"
 
 
 def cmd_periodo_dist(periodo_ms):
-    """Genera el comando para cambiar el periodo de distancia."""
+    """Genera el comando para cambiar el periodo de distancia.
+    Parámetros: periodo_ms (número, 50-5000). Resultado: str, p. ej. "6:100"."""
     return f"6:{int(periodo_ms)}"
 
 
 def cmd_angulo_fijo(angulo):
-    """Genera el comando para orientar el radar a un ángulo fijo (0-359)."""
+    """Genera el comando para orientar el radar a un ángulo fijo (0-359).
+    Parámetros: angulo (grados; se redondea y se lleva a 0-359). Resultado: str, p. ej. "7:270"."""
     return f"7:{int(round(angulo)) % 360}"
 
 
 def cmd_origen_media(en_satelite):
-    """Genera el comando para elegir dónde se calcula la media de temperatura."""
+    """Genera el comando para elegir dónde se calcula la media de temperatura.
+    Parámetros: en_satelite (bool). Resultado: str "8:1" (satélite) o "8:0" (tierra)."""
     return f"8:{1 if en_satelite else 0}"
 
 
 def cmd_toggle_pos(activo):
-    """Genera el comando para parar o reanudar el envío de la posición."""
+    """Genera el comando para parar o reanudar el envío de la posición.
+    Parámetros: activo (bool: True reanuda, False para). Resultado: str "9:1" o "9:0"."""
     return f"9:{1 if activo else 0}"
 
 
 def cmd_periodo_pos(periodo_ms):
-    """Genera el comando para cambiar el periodo de envío de la posición."""
+    """Genera el comando para cambiar el periodo de envío de la posición.
+    Parámetros: periodo_ms (número, 500-10000). Resultado: str, p. ej. "10:1000"."""
     return f"10:{int(periodo_ms)}"
 
 
 def cmd_corromper(cada):
     """Genera el comando de prueba del checksum: el satélite altera 1 de cada
-    'cada' líneas después de calcular su checksum (0 = desactivado)."""
+    'cada' líneas después de calcular su checksum (0 = desactivado).
+    Parámetros: cada (int, 0-1000; 0 = desactivado). Resultado: str, p. ej. "11:5"."""
     return f"11:{int(cada)}"
 
 
 def cmd_pedir_foto(id_foto):
-    """Genera el comando para hacer una foto."""
+    """Genera el comando para hacer una foto.
+    Parámetros: id_foto (int, 1-255). Resultado: str, p. ej. "12:7"."""
     return f"12:{int(id_foto)}"
 
 
 def cmd_reenviar_trozo(n):
-    """Genera el comando para que el satélite vuelva a enviar un trozo."""
+    """Genera el comando para que el satélite vuelva a enviar un trozo.
+    Parámetros: n (int, número de trozo). Resultado: str, p. ej. "13:4"."""
     return f"13:{int(n)}"
 
 
 def describir_comando(comando):
-    """Descripción legible de un comando, para el registro de eventos."""
+    """Descripción legible de un comando, para el registro de eventos.
+    Parámetros: comando (str, p. ej. "4:0"). Resultado: str con la descripción."""
     codigo, valor = valor_comando(comando)
     if codigo == '1':
         return f"Cambiar periodo de T/H a {valor / 1000:g} s"
@@ -267,7 +275,8 @@ def describir_comando(comando):
 
 def valor_comando(comando):
     """Separa un comando en código y valor numérico (0 si no lleva valor),
-    para compararlo con la confirmación del satélite."""
+    para compararlo con la confirmación del satélite.
+    Parámetros: comando (str). Resultado: tupla (código str, valor int)."""
     codigo, _, valor = comando.partition(':')
     return codigo, int(valor) if valor else 0
 
@@ -276,19 +285,23 @@ def valor_comando(comando):
 #  CHECKSUM (punto 6.1) - mismo cálculo que en los Arduinos
 
 def calcular_checksum(texto):
-    """Suma de todos los bytes del texto truncada a un byte."""
+    """Suma de todos los bytes del texto truncada a un byte.
+    Parámetros: texto (str). Resultado: int de 0 a 255."""
     return sum(texto.encode('latin-1')) % 256
 
 
 
 def anadir_checksum(mensaje):
-    """Añade "*HH" (checksum en hexadecimal) al final de un mensaje."""
+    """Añade "*HH" (checksum en hexadecimal) al final de un mensaje.
+    Parámetros: mensaje (str). Resultado: str con "*HH" al final."""
     return f"{mensaje}*{calcular_checksum(mensaje):02X}"
 
 
 
 def verificar_checksum(linea):
-    """Comprueba el checksum de una línea y lo separa del mensaje."""
+    """Comprueba el checksum de una línea y lo separa del mensaje.
+    Parámetros: linea (str, con "*HH" al final).
+    Resultado: tupla (correcto bool, mensaje sin "*HH")."""
     mensaje, ast, cs = linea.rpartition('*')
     if not ast or len(cs) != 2:
         return False, linea
@@ -306,7 +319,9 @@ def verificar_checksum(linea):
 
 
 def parsear_trama(linea):
-    """Trocea una línea recibida por el puerto serie."""
+    """Trocea una línea recibida por el puerto serie.
+    Parámetros: linea (str).
+    Resultado: tupla (código str, lista de campos str); ("", []) si la línea está vacía."""
     partes = linea.strip().split(':')
     if not partes or not partes[0]:
         return "", []
@@ -314,12 +329,16 @@ def parsear_trama(linea):
 
 
 def parsear_th(campos):
-    """Interpreta los campos de una trama 1:<temp>:<hum>."""
+    """Interpreta los campos de una trama 1:<temp>:<hum>.
+    Parámetros: campos (lista de str). Resultado: tupla (temperatura °C, humedad %).
+    Lanza ValueError o IndexError si los campos no son válidos."""
     return float(campos[0]), float(campos[1])
 
 
 def parsear_distancia(campos):
-    """Interpreta los campos de una trama 2:<distF>:<distT>:<ang>:<modo>."""
+    """Interpreta los campos de una trama 2:<distF>:<distT>:<ang>:<modo>.
+    Parámetros: campos (lista de 4 str).
+    Resultado: tupla (distF cm, distT cm, ángulo, modo). Lanza ValueError si no cuadra."""
     if len(campos) != 4:
         raise ValueError("La trama de distancia debe tener 4 campos")
     modo = int(campos[3])
@@ -329,19 +348,24 @@ def parsear_distancia(campos):
 
 
 def angulo_trasero(angulo_servo):
-    """Dirección a la que apunta el sensor trasero."""
+    """Dirección a la que apunta el sensor trasero.
+    Parámetros: angulo_servo (grados, 0-180). Resultado: grados (0-359)."""
     return (angulo_servo + 180) % 360
 
 
 def parsear_posicion(campos):
-    """Interpreta los campos de una trama 7:<x>:<y>:<z>."""
+    """Interpreta los campos de una trama 7:<x>:<y>:<z>.
+    Parámetros: campos (lista de 3 str).
+    Resultado: tupla (x, y, z) en metros. Lanza ValueError si no cuadra."""
     if len(campos) != 3:
         raise ValueError("La trama de posición debe tener 3 campos")
     return float(campos[0]), float(campos[1]), float(campos[2])
 
 
 def parsear_ack(campos):
-    """Interpreta los campos de una trama 8:<cod>:<valor>."""
+    """Interpreta los campos de una trama 8:<cod>:<valor>.
+    Parámetros: campos (lista de 2 str).
+    Resultado: tupla (código str, valor int). Lanza ValueError si no cuadra."""
     if len(campos) != 2:
         raise ValueError("La confirmación debe tener 2 campos")
     return str(int(campos[0])), int(campos[1])
@@ -367,7 +391,9 @@ def parsear_estado_enlace(campos):
 
 
 def parsear_foto_info(campos):
-    """Interpreta los campos de una trama 11:<bytes>:<trozos>."""
+    """Interpreta los campos de una trama 11:<bytes>:<trozos>.
+    Parámetros: campos (lista de 2 str).
+    Resultado: tupla (bytes del JPEG, nº de trozos). Lanza ValueError si no cuadran."""
     if len(campos) != 2:
         raise ValueError("El aviso de foto debe tener 2 campos")
     tamano, trozos = int(campos[0]), int(campos[1])
@@ -377,13 +403,17 @@ def parsear_foto_info(campos):
 
 
 def parsear_trozo(campos):
-    """Interpreta los campos de una trama 12:<n>:<base64>."""
+    """Interpreta los campos de una trama 12:<n>:<base64>.
+    Parámetros: campos (lista de 2 str).
+    Resultado: tupla (n int, datos bytes). Lanza ValueError si el base64 no es válido."""
     if len(campos) != 2:
         raise ValueError("El trozo de foto debe tener 2 campos")
     return int(campos[0]), base64.b64decode(campos[1], validate=True)
 
 
 def parsear_error_foto(campos):
-    """Interpreta los campos de una trama 13:<cod>."""
+    """Interpreta los campos de una trama 13:<cod>.
+    Parámetros: campos (lista de str).
+    Resultado: tupla (código int, texto del error)."""
     codigo = int(campos[0])
     return codigo, ERRORES_FOTO.get(codigo, f"error desconocido de la cámara ({codigo})")
