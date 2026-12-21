@@ -25,19 +25,25 @@ byte estado = 0, longitud = 0, recibidos = 0, suma = 0;
 unsigned long tApagar = 0;
 
 
-/* Enciende el LED durante 'ms' milisegundos. */
+/* Enciende el LED durante 'ms' milisegundos.
+ * Parámetros: ms (milisegundos encendido). Resultado: ninguno. */
 void destello(unsigned long ms) {
   digitalWrite(PIN_LED, HIGH);
   tApagar = millis() + ms;
 }
 
 
+/* Arranque: configura pines, puertos serie y módulos. Se ejecuta una vez.
+ * Parámetros: ninguno. Resultado: ninguno. */
 void setup() {
   pinMode(PIN_LED, OUTPUT);
   Serial.begin(9600);                     // Pines 0 y 1, como el satélite
 }
 
 
+/* Bucle principal: llama a cada tarea, que solo trabaja cuando le toca
+ * (sin delay, así ninguna bloquea a las demás).
+ * Parámetros: ninguno. Resultado: ninguno. */
 void loop() {
   while (Serial.available()) {
     byte c = Serial.read();

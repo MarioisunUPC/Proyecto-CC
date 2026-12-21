@@ -491,6 +491,8 @@ void tareaPulso() {
 // ==================================================================
 
 
+/* Arranque: configura pines, puertos serie y módulos. Se ejecuta una vez.
+ * Parámetros: ninguno. Resultado: ninguno. */
 void setup() {
   pinMode(PIN_FLASH, OUTPUT);
   pinMode(PIN_LED_TROZO, OUTPUT);
@@ -519,6 +521,9 @@ void setup() {
 
 
 
+/* Bucle principal: llama a cada tarea, que solo trabaja cuando le toca
+ * (sin delay, así ninguna bloquea a las demás).
+ * Parámetros: ninguno. Resultado: ninguno. */
 void loop() {
   tareaSatelite();
   tareaPulso();

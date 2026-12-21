@@ -1423,6 +1423,8 @@ void tareaEnvio() {
 // ==================================================================
 
 
+/* Arranque: configura pines, puertos serie y módulos. Se ejecuta una vez.
+ * Parámetros: ninguno. Resultado: ninguno. */
 void setup() {
   pinMode(PIN_LED_TX, OUTPUT);
   pinMode(PIN_TRIG, OUTPUT);
@@ -1442,6 +1444,9 @@ void setup() {
 
 
 
+/* Bucle principal: llama a cada tarea, que solo trabaja cuando le toca
+ * (sin delay, así ninguna bloquea a las demás).
+ * Parámetros: ninguno. Resultado: ninguno. */
 void loop() {
   tareaRecepcion();
   tareaServo();

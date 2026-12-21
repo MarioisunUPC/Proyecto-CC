@@ -175,7 +175,10 @@ unsigned long tLedRx = 0;
 
 //  UTILIDADES
 
-/* Lee caracteres de un canal serie sin bloquear y va formando una línea.*/
+/* Lee caracteres de un canal serie sin bloquear y va formando una línea.
+ * Parámetros: canal (puerto), buf (destino), idx (posición actual, se
+ *   conserva entre llamadas), tam (tamaño de buf).
+ * Resultado: true cuando hay una línea completa (no vacía) en buf. */
 bool leerLinea(Stream &canal, char *buf, byte &idx, byte tam) {
   while (canal.available()) {
     char c = canal.read();
@@ -193,7 +196,8 @@ bool leerLinea(Stream &canal, char *buf, byte &idx, byte tam) {
 }
 
 
-/* Enciende el LED de recepción (se apaga solo en gestionarLedRx).*/
+/* Enciende el LED de recepción (se apaga solo en gestionarLedRx).
+ * Parámetros: ninguno. Resultado: ninguno. */
 void parpadearLedRx() {
   digitalWrite(PIN_LED_RX, HIGH);
   ledRxEncendido = true;
@@ -201,7 +205,8 @@ void parpadearLedRx() {
 }
 
 
-/* Apaga el LED de recepción cuando ha pasado DURACION_LED_MS.*/
+/* Apaga el LED de recepción cuando ha pasado DURACION_LED_MS.
+ * Parámetros: ninguno. Resultado: ninguno. */
 void gestionarLedRx() {
   if (ledRxEncendido && (millis() - tLedRx >= DURACION_LED_MS)) {
     digitalWrite(PIN_LED_RX, LOW);
@@ -336,7 +341,8 @@ void quitarComando();   // Definida más abajo (en COLA DE COMANDOS)
 
 
 /* Manda una línea al PC y actualiza los LEDs y la cola de comandos
- * según lo que sea (igual que hacía la v4 con cada línea recibida). */
+ * según lo que sea (igual que hacía la v4 con cada línea recibida).
+ * Parámetros: linea (texto sin '\n'). Resultado: ninguno. */
 void procesarMensaje(char *linea) {
   Serial.println(linea);
   int codigo = atoi(linea);
@@ -386,7 +392,8 @@ void procesarMensaje(char *linea) {
 
 
 /* Convierte un valor de 9 bits a distancia: 511 = -1 (sin eco),
- * 510 = -2 (envío parado), el resto en cm. */
+ * 510 = -2 (envío parado), el resto en cm.
+ * Parámetros: v (0-511). Resultado: distancia en cm, -1 o -2. */
 int decodificarDistancia(int v) {
   if (v == 511) return -1;
   if (v == 510) return -2;
@@ -396,7 +403,9 @@ int decodificarDistancia(int v) {
 
 
 /* Escribe en 'linea' un número con un decimal (o dos) a partir de un
- * entero en décimas (o centésimas). Ej.: 235, 10 -> "23.5". */
+ * entero en décimas (o centésimas). Ej.: 235, 10 -> "23.5".
+ * Parámetros: s (texto de salida), v (entero en décimas o centésimas),
+ *   divisor (10 o 100). Resultado: ninguno (el número queda escrito en s). */
 void ponerDecimal(char *s, long v, int divisor) {
   char signo[2] = "";
   if (v < 0) { signo[0] = '-'; v = -v; }
@@ -513,7 +522,9 @@ bool traducirTrama(byte *datos, int len) {
 
 //  COLA DE COMANDOS
 
-/* Añade un comando a la cola. Si ya hay uno del mismo código esperando (que no sea el que se está enviando ahora), se sustituye por el nuevo.*/
+/* Añade un comando a la cola. Si ya hay uno del mismo código esperando (que no sea el que se está enviando ahora), se sustituye por el nuevo.
+ * Parámetros: cmd (texto "<código>:<valor>"). Resultado: ninguno
+ *   (si la cola está llena, el comando se descarta). */
 void encolarComando(const char *cmd) {
   int cod = atoi(cmd);
 
@@ -535,7 +546,8 @@ void encolarComando(const char *cmd) {
   numCmd++;
 }
 
-/* Quita de la cola el comando que se estaba enviando. */
+/* Quita de la cola el comando que se estaba enviando.
+ * Parámetros: ninguno. Resultado: ninguno. */
 void quitarComando() {
   if (numCmd == 0) return;
   iniCmd = (iniCmd + 1) % MAX_CMD;
@@ -549,7 +561,8 @@ void quitarComando() {
 /* Contesta a una trama del satélite: seq de la trama, y el primer
  * comando de la cola si hay (se repite en cada respuesta hasta que el
  * satélite lo confirma). Un comando sin confirmar en TIMEOUT_CMD_MS
- * se descarta. */
+ * se descarta.
+ * Parámetros: ninguno. Resultado: ninguno. */
 void responderSatelite() {
   if (numCmd > 0 && millis() - tInicioCmd > TIMEOUT_CMD_MS) quitarComando();
 
@@ -569,7 +582,8 @@ void responderSatelite() {
 
 
 
-/* Recibe las tramas del satélite, las traduce, y contesta a cada una. */
+/* Recibe las tramas del satélite, las traduce, y contesta a cada una.
+ * Parámetros: ninguno. Resultado: ninguno. */
 void tareaSatelite() {
   int r = leerTrama(mySerial, lectorSat);
   if (r == 0) return;
@@ -598,7 +612,8 @@ void tareaSatelite() {
 
 
 //  JOYSTICK
-/* Calcula la posición de reposo del joystick (media de 32 lecturas). */
+/* Calcula la posición de reposo del joystick (media de 32 lecturas).
+ * Parámetros: ninguno. Resultado: ninguno (actualiza joyCentro). */
 void calibrarJoystick() {
   long suma = 0;
   for (int i = 0; i < 32; i++) {
@@ -610,7 +625,8 @@ void calibrarJoystick() {
 
 
 
-/* Lee el eje X del joystick con histéresis. */
+/* Lee el eje X del joystick con histéresis.
+ * Parámetros: ninguno. Resultado: -1 (izquierda), 0 (reposo) o 1 (derecha). */
 int leerDireccionJoystick() {
   long suma = 0;
   for (byte i = 0; i < 4; i++) suma += analogRead(PIN_JOY_X);
@@ -627,7 +643,8 @@ int leerDireccionJoystick() {
   return dirJoystick;
 }
 
-/* Pone 2:<dir> en la cola de comandos cuando cambia la dirección del joystick, y lo recuerda cada JOY_REFRESCO_MS mientras se mantiene. */
+/* Pone 2:<dir> en la cola de comandos cuando cambia la dirección del joystick, y lo recuerda cada JOY_REFRESCO_MS mientras se mantiene.
+ * Parámetros: ninguno. Resultado: ninguno. */
 void tareaJoystick() {
   if (millis() - ultimoJoy < JOY_PERIODO_MS) return;
   ultimoJoy = millis();
@@ -648,7 +665,8 @@ void tareaJoystick() {
 
 
 //  ALARMAS
-/* Activa la alarma de comunicación si el satélite lleva TIMEOUT_COM_MS sin enviar nada (el latido llega cada 2 s). */
+/* Activa la alarma de comunicación si el satélite lleva TIMEOUT_COM_MS sin enviar nada (el latido llega cada 2 s).
+ * Parámetros: ninguno. Resultado: ninguno. */
 void tareaTimeoutCom() {
   if (!falloCom && (millis() - ultimoMensajeSat > TIMEOUT_COM_MS)) {
     falloCom = true;
@@ -658,14 +676,17 @@ void tareaTimeoutCom() {
 
 //  LEDS DE DIAGNÓSTICO
 
-/* Estado del enlace con el satélite. */
+/* Estado del enlace con el satélite.
+ * Parámetros: ninguno. Resultado: ENLACE_OK, ENLACE_FALLO_IDA o ENLACE_FALLO_TOTAL. */
 byte estadoSatelite() {
   if (falloCom) return ENLACE_FALLO_TOTAL;
   return satNosOye ? ENLACE_OK : ENLACE_FALLO_IDA;
 }
 
 
-/* Estado del enlace satélite-ESP32 (si no llega nada del satélite, no se sabe). */
+/* Estado del enlace satélite-ESP32 (si no llega nada del satélite, no se sabe).
+ * Parámetros: ninguno. Resultado: ENLACE_OK, ENLACE_FALLO_IDA,
+ *   ENLACE_FALLO_TOTAL o ENLACE_SIN_DATOS. */
 byte estadoEsp() {
   return falloCom ? ENLACE_SIN_DATOS : estadoEspSat;
 }
@@ -673,7 +694,8 @@ byte estadoEsp() {
 
 /* Pone un LED según el estado: apagado (bien o sin datos), parpadeando
  * (falla la ida) o encendido (fallo total). Sin datos de la ESP32 se
- * enciende fijo: no se puede saber si está bien. */
+ * enciende fijo: no se puede saber si está bien.
+ * Parámetros: pin (LED), estado (ENLACE_*). Resultado: ninguno. */
 void ponerLedEnlace(int pin, byte estado) {
   bool parpadeo = (millis() / PERIODO_PARPADEO_MS) % 2;
   if (estado == ENLACE_FALLO_TOTAL || estado == ENLACE_SIN_DATOS) digitalWrite(pin, HIGH);
@@ -684,7 +706,8 @@ void ponerLedEnlace(int pin, byte estado) {
 
 /* Pone los LEDs de los pines 5 y 4 y avisa al PC con "9:<e>" y "14:<e>"
  * cuando cambia el estado (y cada PERIODO_ESTADO_PC_MS por si el PC se
- * abrió tarde). */
+ * abrió tarde).
+ * Parámetros: ninguno. Resultado: ninguno. */
 void tareaEnlaces() {
   byte sat = estadoSatelite();
   byte esp = estadoEsp();
@@ -704,7 +727,8 @@ void tareaEnlaces() {
 }
 
 
-/* Apaga la alarma de distancia si el satélite ha dejado de enviar "5:" (se repite con cada latido mientras dura el fallo). */
+/* Apaga la alarma de distancia si el satélite ha dejado de enviar "5:" (se repite con cada latido mientras dura el fallo).
+ * Parámetros: ninguno. Resultado: ninguno. */
 void tareaAlarmaDist() {
   if (alarmaDist && (millis() - ultimaAlarmaDist > TIMEOUT_ALARMA_MS)) {
     alarmaDist = false;
@@ -729,6 +753,9 @@ void setup() {
 }
 
 
+/* Bucle principal: llama a cada tarea, que solo trabaja cuando le toca
+ * (sin delay, así ninguna bloquea a las demás).
+ * Parámetros: ninguno. Resultado: ninguno. */
 void loop() {
 
   // ---- Satélite -> PC (y respuesta al satélite) ----

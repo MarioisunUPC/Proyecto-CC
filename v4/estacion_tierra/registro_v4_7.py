@@ -38,14 +38,19 @@ FORMATO_FECHA = "%Y-%m-%d %H:%M:%S"
 
 def formatear_evento(momento, tipo, descripcion):
     """Convierte un evento en la línea de texto que se guarda en el fichero.
-    Quita de la descripción los ';' y saltos de línea para no romper el formato."""
+    Quita de la descripción los ';' y saltos de línea para no romper el formato.
+    Parámetros: momento (datetime), tipo (str de TIPOS), descripcion (str).
+    Resultado: str (la línea, sin '\n')."""
     limpia = str(descripcion).replace(SEPARADOR, ',').replace('\n', ' ').strip()
     return f"{momento.strftime(FORMATO_FECHA)}{SEPARADOR}{tipo}{SEPARADOR}{limpia}"
 
 
 
 def registrar(fichero, tipo, descripcion, momento=None):
-    """Añade un evento al final del fichero de registro."""
+    """Añade un evento al final del fichero de registro.
+    Parámetros: fichero (ruta), tipo (str de TIPOS), descripcion (str),
+      momento (datetime; si es None se usa la hora actual).
+    Resultado: la línea escrita (str). Lanza ValueError si el tipo no existe."""
     if tipo not in TIPOS:
         raise ValueError(f"Tipo de evento desconocido: {tipo}")
     linea = formatear_evento(momento or datetime.now(), tipo, descripcion)

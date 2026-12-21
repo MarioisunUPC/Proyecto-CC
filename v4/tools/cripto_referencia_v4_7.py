@@ -108,7 +108,8 @@ def _xor_ctr(clave, iv, direccion, contador, datos):
 
 
 def comprobacion(datos):
-    """Byte de comprobación de los datos sin cifrar (igual que cripto_comprobacion)."""
+    """Byte de comprobación de los datos sin cifrar (igual que cripto_comprobacion).
+    Parámetros: datos (bytes). Resultado: int de 0 a 255."""
     return (len(datos) + sum(datos)) % 256
 
 
@@ -171,9 +172,14 @@ class LectorBits:
     """Lee bits sueltos de unos bytes, el más alto primero (como sacarBits)."""
 
     def __init__(self, datos):
+        """Prepara la lectura desde el primer bit.
+        Parámetros: datos (bytes). Resultado: ninguno."""
         self.datos, self.pos = datos, 0
 
     def bits(self, n, con_signo=False):
+        """Lee los n bits siguientes.
+        Parámetros: n (nº de bits), con_signo (bool: complemento a 2).
+        Resultado: int. Lanza ValueError si la trama se acaba antes."""
         if self.pos + n > len(self.datos) * 8:
             raise ValueError("La trama se ha acabado antes de tiempo")
         v = 0
@@ -187,6 +193,8 @@ class LectorBits:
 
 
 def _distancia(v):
+    """Convierte un valor de 9 bits en distancia (511 = sin eco, 510 = parado).
+    Parámetros: v (int). Resultado: int (cm, -1 o -2)."""
     return {511: -1, 510: -2}.get(v, v)
 
 
@@ -262,6 +270,8 @@ CASOS_PRUEBA = [
 
 
 def comando_prueba():
+    """Escribe el resultado de cifrar los CASOS_PRUEBA (comparar con cripto_autotest).
+    Parámetros: ninguno. Resultado: ninguno."""
     clave, iv = leer_claves()
     for direccion, contador, datos in CASOS_PRUEBA:
         crudo = cifrar(clave, iv, direccion, contador, datos)
@@ -270,6 +280,8 @@ def comando_prueba():
 
 
 def comando_generar():
+    """Genera y escribe una clave y un IV nuevos, listos para claves_v4_7.h.
+    Parámetros: ninguno. Resultado: ninguno."""
     nueva = secrets.token_bytes(16)
     iv = secrets.token_bytes(9) + bytes(7)
     formato = lambda b: ", ".join(f"0x{x:02X}" for x in b)
@@ -280,6 +292,8 @@ def comando_generar():
 
 
 def comando_descifrar(texto_hex):
+    """Abre, descifra y traduce una trama capturada, y escribe sus líneas.
+    Parámetros: texto_hex (str, desde el SYNC hasta el checksum). Resultado: ninguno."""
     clave, iv = leer_claves()
     sync, contenido = abrir_trama(bytes.fromhex(texto_hex.replace(" ", "")))
     direccion = DIR_SAT_A_TIERRA if sync == SYNC_SATELITE else DIR_TIERRA_A_SAT
@@ -291,7 +305,8 @@ def comando_descifrar(texto_hex):
 
 
 def comando_test():
-    """Comprueba este fichero contra el modo CTR estándar de pycryptodome."""
+    """Comprueba este fichero contra el modo CTR estándar de pycryptodome.
+    Parámetros: ninguno. Resultado: ninguno (lanza AssertionError si algo no cuadra)."""
     clave, iv = leer_claves()
     for direccion, contador, datos in CASOS_PRUEBA + [
             (DIR_SAT_A_TIERRA, 123456, bytes(range(200)))]:        # 13 bloques
