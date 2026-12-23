@@ -5,7 +5,7 @@
 
 **Un satélite con Arduino que mide, vigila, fotografía y transmite por radio LoRa cifrada,<br/>y una estación de tierra que lo controla, lo diagnostica y recupera lo que se pierde por el camino.**
 
-### [▶ Ver el vídeo de la versión final (No disponible aún)](URL_VIDEO_V4)
+### [https://youtu.be/CCZLqaagz84]
 
 </div>
 
@@ -24,7 +24,7 @@
 | **v1** | Temperatura y humedad con DHT11, gráfica en vivo dentro de Tkinter, parar y reanudar sin bloquear la interfaz, alarma de sensor y alarma de enlace caído | [`v1/`](v1) · tag [`v1`](https://github.com/MarioisunUPC/Proyecto-CC/tree/v1) | [▶ Ver](https://youtu.be/vMR-2T-P4Nw) |
 | **v2** | Radar de 360° (dos HC-SR04 espalda con espalda sobre un servo), media de las 10 últimas temperaturas en tierra o en el satélite, alarma de temperatura alta, cambio de periodos, joystick y alarma del sensor de distancia | [`v2/`](v2) · tag [`v2`](https://github.com/MarioisunUPC/Proyecto-CC/tree/v2) | [▶ Ver](https://youtu.be/rhLB5lbT1cw) |
 | **v3** | Radio LoRa con envío por ventanas y protocolo de silencio, checksum en cada mensaje (6.1), órbita simulada en 2D (6.2) y registro de eventos con filtros (6.4) | [`v3/`](v3) · tag [`v3`](https://github.com/MarioisunUPC/Proyecto-CC/tree/v3) | [▶ Ver](https://youtu.be/fMMEfF1ee14) |
-| **v4** ★ | Cámara ESP32-S3 con fotos por radio y reenvío de trozos perdidos, tramas binarias con diálogo por turnos, cifrado AES-128 CTR, latido doble con diagnóstico de ida y vuelta, órbita 3D e interfaz por vistas con tres temas | [`v4/`](v4) | [▶ Ver](URL_VIDEO_V4)(no disponible aún) |
+| **v4** ★ | Cámara ESP32-S3 con fotos por radio y reenvío de trozos perdidos, tramas binarias con diálogo por turnos, cifrado AES-128 CTR, latido doble con diagnóstico de ida y vuelta, órbita 3D e interfaz por vistas con tres temas | [`v4/`](v4) | [▶ Ver](https://youtu.be/CCZLqaagz84) |
 
 ---
 
